@@ -80,7 +80,7 @@
 - [x] **3.4.2** Tenant/branch isolation and branch switching.
 - [x] **3.4.3** Permission matrix: can(), (+,-) deltas, wildcards, AND/OR.
 - [x] **3.4.4** UX/UI smoke: login page, dashboard render, permission-aware sidebar, platform/tenant views.
-- [ ] **3.4.5** Seed/demo data for manual testing (root super_admin, demo tenant).
+- [x] **3.4.5** Seed/demo data for manual testing (root super_admin, demo tenant).
 ## Phase 4: Kernel Pipes (`app/Events/*` & `app/Contracts/*`)
 - [ ] **4.1** Define immutable `final readonly` Event DTOs in `app/Events/`:
   - `RepairPartRequisitioned`, `RepairPartReturned`, `RepairDepositCollected`, `RepairStatusChanged`, `PosSaleCompleted`, `PosSaleReturned`, `InventoryReceivingPosted`, `LowStockReached`.
@@ -156,6 +156,7 @@
   - Execute full migration + seeder + PHPUnit suite on **SQLite3** AND **MySQL 8 (`MySQLi`)** to verify 100% SQL portability.
   - Run `php spark ledger:verify` after stress-test transaction scenarios.
   - Audit every route for `can:` permission filters, CSRF tokens, and cross-tenant IDOR protection.
+
 
 
 
