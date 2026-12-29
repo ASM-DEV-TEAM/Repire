@@ -14,6 +14,9 @@ class StaffController extends BaseController
         authorize('staff.member.view');
 
         $tenantId = Services::context()->requireTenantId();
+        if (! Services::subscription()->canAddStaff($tenantId)) {
+            return redirect()->to(site_url('app/staff'))->with('error', 'Staff limit reached for your plan.');
+        }
         $branches = (new \App\Models\BranchModel())
             ->forTenant($tenantId)
             ->where('is_active', 1)
@@ -75,6 +78,9 @@ class StaffController extends BaseController
         authorize('staff.member.invite');
 
         $tenantId = Services::context()->requireTenantId();
+        if (! Services::subscription()->canAddStaff($tenantId)) {
+            return redirect()->to(site_url('app/staff'))->with('error', 'Staff limit reached for your plan.');
+        }
         $actorId  = Services::context()->requireUserId();
 
         $branchAssignments = $this->parseAssignments();

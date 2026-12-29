@@ -45,6 +45,15 @@ class Services extends BaseService
         return new \App\Services\AccountLedgerService();
     }
 
+    public static function subscription(bool $getShared = true): \App\Services\SubscriptionService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('subscription');
+        }
+
+        return new \App\Services\SubscriptionService();
+    }
+
     public static function auth(bool $getShared = true): AuthService
     {
         if ($getShared) {
