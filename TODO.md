@@ -103,11 +103,9 @@
 - [x] **3.7.5** Phase 5 — Drop legacy `user_branches` (infra tests migrated to `employee_branches`).
 
 ## Phase 4: Kernel Pipes (`app/Events/*` & `app/Contracts/*`)
-- [ ] **4.1** Define immutable `final readonly` Event DTOs in `app/Events/`:
-  - `RepairPartRequisitioned`, `RepairPartReturned`, `RepairDepositCollected`, `RepairStatusChanged`, `PosSaleCompleted`, `PosSaleReturned`, `InventoryReceivingPosted`, `LowStockReached`.
-- [ ] **4.2** Define neutral Read-Lookup Interfaces in `app/Contracts/`:
-  - `CatalogLookupInterface`, `PayableTicketLookupInterface`, `AccountLookupInterface`.
-- [ ] **4.3** Implement `php spark events:list` CLI command to inspect all registered event pipes and module listeners.
+- [x] **4.1** Define immutable `final readonly` Event DTOs in `app/Events/`: all 8.
+- [x] **4.2** Define neutral Read-Lookup Interfaces in `app/Contracts/` + service wiring (Null stubs + CoreAccountLookup).
+- [x] **4.3** Implement `php spark events:list` CLI command.
 
 ---
 

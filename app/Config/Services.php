@@ -9,6 +9,12 @@ use App\Services\AuthorizationService;
 use App\Services\ContextService;
 use App\Services\PlatformBootstrapService;
 use App\Services\SequenceService;
+use App\Services\CoreAccountLookup;
+use App\Services\NullCatalogLookup;
+use App\Services\NullPayableTicketLookup;
+use App\Contracts\CatalogLookupInterface;
+use App\Contracts\PayableTicketLookupInterface;
+use App\Contracts\AccountLookupInterface;
 use App\Services\EmployeeOnboardingService;
 use App\Services\TenantRegistrationService;
 use CodeIgniter\Config\BaseService;
@@ -97,5 +103,29 @@ class Services extends BaseService
         }
 
         return new PlatformBootstrapService();
+    }
+
+    public static function catalogLookup(bool $getShared = true): CatalogLookupInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('catalogLookup');
+        }
+        return new NullCatalogLookup();
+    }
+
+    public static function payableTicketLookup(bool $getShared = true): PayableTicketLookupInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('payableTicketLookup');
+        }
+        return new NullPayableTicketLookup();
+    }
+
+    public static function accountLookup(bool $getShared = true): AccountLookupInterface
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountLookup');
+        }
+        return new CoreAccountLookup();
     }
 }
