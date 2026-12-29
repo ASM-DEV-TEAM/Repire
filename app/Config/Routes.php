@@ -45,6 +45,11 @@ $routes->group('platform', static function (RouteCollection $routes): void {
     $routes->get('tenants', 'PlatformController::index');
     $routes->post('tenants/(:num)/toggle', 'PlatformController::toggleStatus/$1');
     $routes->post('tenants/(:num)/plan', 'PlatformController::setPlan/$1');
+
+    $routes->get('plans', 'PlatformPlanController::index');
+    $routes->post('plans', 'PlatformPlanController::create');
+    $routes->post('plans/(:num)', 'PlatformPlanController::update/$1');
+    $routes->post('plans/(:num)/delete', 'PlatformPlanController::delete/$1');
 });
 
 /*

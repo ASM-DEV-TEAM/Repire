@@ -44,6 +44,10 @@ class Auth extends BaseConfig
         'platform.tenant.create',
         'platform.tenant.suspend',
         'platform.tenant.support',
+        'platform.plan.view',
+        'platform.plan.create',
+        'platform.plan.update',
+        'platform.plan.delete',
         'platform.admin.view',
         'platform.admin.create',
         'platform.admin.update',
@@ -135,7 +139,7 @@ class Auth extends BaseConfig
         'admin' => [
             'scope'       => 'platform',
             'label'       => 'Platform Admin',
-            'permissions' => ['platform.tenant.*'],
+            'permissions' => ['platform.tenant.*', 'platform.plan.*'],
         ],
         'owner' => [
             'scope'       => 'tenant',
