@@ -311,6 +311,18 @@ final class EmployeeOnboardingService
                 throw new DomainException('Unable to create staff member.');
             }
 
+            // Phase 3.7.2 dual-write: also create employee row.
+            $employeeId = (new \App\Models\EmployeeModel())->forTenant($tenantId)->insert([
+                'tenant_id'            => $tenantId,
+                'user_id'              => $userId,
+                'group_role'           => $role,
+                'status'               => 'active',
+                'must_change_password' => $mustChange ? 1 : 0,
+            ]);
+            if (! is_int($employeeId) || $employeeId <= 0) {
+                throw new DomainException('Unable to create employee record.');
+            }
+
             foreach ($assignments as $assignment) {
                 $branchId = (int) ($assignment['branch_id'] ?? 0);
                 if ($branchId <= 0) {
@@ -327,6 +339,14 @@ final class EmployeeOnboardingService
                     ->forBranch($branchId)
                     ->insert([
                         'user_id'           => $userId,
+                        'permission_deltas' => $deltas === [] ? null : $deltas,
+                    ]);
+
+                (new \App\Models\EmployeeBranchModel())
+                    ->forTenant($tenantId)
+                    ->forBranch($branchId)
+                    ->insert([
+                        'employee_id'       => $employeeId,
                         'permission_deltas' => $deltas === [] ? null : $deltas,
                     ]);
             }
