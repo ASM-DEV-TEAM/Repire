@@ -33,7 +33,7 @@ final class PermissionCompiler
         $isPlatform = $tenantId === null || $tenantId === '';
         $tenantIdInt = $isPlatform ? null : (int) $tenantId;
         $isRoot = (bool) $this->field($user, 'is_root', false);
-        $role = (string) $this->field($user, 'group_role', '');
+        $role = $this->config->normalizeGroupRole((string) $this->field($user, 'group_role', ''));
 
         $roleDefinition = $this->config->groupRoles[$role] ?? null;
         if (! is_array($roleDefinition)) {

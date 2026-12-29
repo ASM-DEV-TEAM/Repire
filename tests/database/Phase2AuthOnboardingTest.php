@@ -134,7 +134,7 @@ final class Phase2AuthOnboardingTest extends CIUnitTestCase
         Services::staffOnboarding()->createStaff($tenantId, $ownerId, [
             'email'     => 'manager@gamma.test',
             'password'  => 'Secret123!',
-            'group_role'=> 'branch_manager',
+            'group_role'=> 'manager',
             'branch_assignments' => [
                 ['branch_id' => $branchId, 'permission_deltas' => ['+pos.sale.void', '-pos.sale.void']],
             ],

@@ -29,8 +29,9 @@ final class EmployeeOnboardingService
         $this->assertTenant($tenantId);
         $this->assertUser($invitedByUserId);
 
-        $role = strtolower(trim((string) ($input['group_role'] ?? '')));
-        if (! in_array($role, config(Auth::class)->employeeRoles(), true)) {
+        $auth = config(Auth::class);
+        $role = $auth->normalizeGroupRole((string) ($input['group_role'] ?? ''));
+        if (! in_array($role, $auth->employeeRoles(), true)) {
             throw new DomainException('Invalid staff role for invitation.');
         }
 
@@ -130,8 +131,9 @@ final class EmployeeOnboardingService
 
         $assignments = $this->decodeAssignments($row['branch_assignments_json'] ?? null);
 
-        $role = (string) ($row['group_role'] ?? '');
-        $label = (string) (config(Auth::class)->groupRoles[$role]['label'] ?? $role);
+        $auth = config(Auth::class);
+        $role = $auth->normalizeGroupRole((string) ($row['group_role'] ?? ''));
+        $label = (string) ($auth->groupRoles[$role]['label'] ?? $role);
 
         return [
             'invite'             => $row,
@@ -188,13 +190,15 @@ final class EmployeeOnboardingService
         $db->transException(true)->transStart();
 
         try {
+            $groupRole = config(Auth::class)->normalizeGroupRole((string) $invite['group_role']);
+
             $userId = (new UserModel())->insert([
                 'tenant_id'           => $tenantId,
                 'email'               => $email,
                 'password_hash'       => password_hash($password, PASSWORD_DEFAULT),
                 'full_name'           => $this->localPart($email),
                 'phone'               => null,
-                'group_role'          => (string) $invite['group_role'],
+                'group_role'          => $groupRole,
                 'is_root'             => 0,
                 'is_tenant_owner'     => 0,
                 'must_change_password'=> 0,
@@ -209,7 +213,7 @@ final class EmployeeOnboardingService
             $employeeId = (new \App\Models\EmployeeModel())->forTenant($tenantId)->insert([
                 'tenant_id'            => $tenantId,
                 'user_id'              => $userId,
-                'group_role'           => (string) $invite['group_role'],
+                'group_role'           => $groupRole,
                 'status'               => 'active',
                 'must_change_password' => 0,
             ]);
@@ -286,8 +290,9 @@ final class EmployeeOnboardingService
             throw new DomainException('Name must be 150 characters or fewer.');
         }
 
-        $role = strtolower(trim((string) ($input['group_role'] ?? '')));
-        if (! in_array($role, config(Auth::class)->employeeRoles(), true)) {
+        $auth = config(Auth::class);
+        $role = $auth->normalizeGroupRole((string) ($input['group_role'] ?? ''));
+        if (! in_array($role, $auth->employeeRoles(), true)) {
             throw new DomainException('Invalid staff role.');
         }
 

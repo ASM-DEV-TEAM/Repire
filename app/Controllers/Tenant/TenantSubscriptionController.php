@@ -12,13 +12,15 @@ class TenantSubscriptionController extends BaseController
         authorize('settings.view');
         $tenantId = Services::context()->requireTenantId();
         $sub = Services::subscription()->activeSubscription($tenantId);
+        $subscriptionService = Services::subscription();
+
         return view('tenant/subscription', array_merge($this->adminContextData(), [
-            'pageTitle' => 'Subscription & Usage',
+            'pageTitle'    => 'Subscription & Usage',
             'subscription' => $sub,
-            'branchLimit' => Services::subscription()->branchLimit($tenantId),
-            'staffLimit' => Services::subscription()->staffLimit($tenantId),
-            'modules' => Services::subscription()->enabledModules($tenantId),
-            'expired' => Services::subscription()->isExpired($tenantId),
+            'branchLimit'  => $subscriptionService->branchLimit($tenantId),
+            'staffLimit'   => $subscriptionService->staffLimit($tenantId),
+            'features'     => $subscriptionService->enabledFeatures($tenantId),
+            'expired'      => $subscriptionService->isExpired($tenantId),
         ]));
     }
 }

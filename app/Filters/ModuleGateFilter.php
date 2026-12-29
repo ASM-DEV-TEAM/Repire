@@ -11,37 +11,39 @@ use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 
 /**
- * Global module gate for `Modules\<Module>\Controllers\*` (excluding `Guest\*`):
- * 1. Verifies the module is enabled on the tenant's subscription plan.
- * 2. Verifies the user holds at least one permission under `{module}.*`.
+ * Global gate for business HMVC module controllers (`Modules\<Name>\Controllers\*`, excluding `Guest\*`):
+ * 1. Verifies the subscription feature toggle for that module slug is enabled for the tenant.
+ * 2. Verifies the user holds at least one permission under the same permission domain (`{slug}.*`).
+ *
+ * Note: HMVC module slug, permission domain prefix, and subscription feature toggle may share names.
  */
 final class ModuleGateFilter implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
-        $module = ControllerScope::moduleSlug();
-        if ($module === null) {
+        $moduleSlug = ControllerScope::businessModuleSlug();
+        if ($moduleSlug === null) {
             return null;
         }
 
         $tenantId = Services::context()->tenantId();
-        if ($tenantId !== null && ! Services::subscription()->moduleEnabled($module, $tenantId)) {
+        if ($tenantId !== null && ! Services::subscription()->featureEnabled($moduleSlug, $tenantId)) {
             return $this->deny(
                 $request,
                 'ModuleDisabled',
-                $module,
+                $moduleSlug,
                 'This module is not enabled on your subscription plan.'
             );
         }
 
-        if (\can($module . '.*')) {
+        if (\can($moduleSlug . '.*')) {
             return null;
         }
 
         return $this->deny(
             $request,
             'Forbidden',
-            $module,
+            $moduleSlug,
             'You are not authorized to access this module.'
         );
     }

@@ -2,15 +2,40 @@
 
 declare(strict_types=1);
 
+if (! function_exists('tenant_feature_enabled')) {
+    /**
+     * Checks a subscription feature toggle for the current tenant.
+     * Returns true outside tenant context (platform/no tenant) so platform menus are unaffected.
+     */
+    function tenant_feature_enabled(?string $feature): bool
+    {
+        if ($feature === null || $feature === '') {
+            return true;
+        }
+
+        $tenantId = function_exists('tenant_id') ? tenant_id() : null;
+        if ($tenantId === null) {
+            return true;
+        }
+
+        return service('subscription')->featureEnabled($feature, $tenantId);
+    }
+}
+
 if (! function_exists('can_menu')) {
     /**
-     * Render a sidebar menu item only when the permission passes.
+     * Render a sidebar menu item only when permission and (optional) subscription feature toggle pass.
      *
      * @param string|null $permission  Permission expression (null/'' = always visible). Supports '|' (OR) and '&' (AND).
-     * @param string      $html       The full AdminLTE 4 markup for the menu item.
+     * @param string      $html        The full AdminLTE 4 markup for the menu item.
+     * @param string|null $feature     Subscription feature toggle key (e.g. inventory, pos, repair, accounting).
      */
-    function can_menu(?string $permission, string $html): string
+    function can_menu(?string $permission, string $html, ?string $feature = null): string
     {
+        if ($feature !== null && $feature !== '' && ! tenant_feature_enabled($feature)) {
+            return '';
+        }
+
         if ($permission === null || $permission === '') {
             return $html;
         }
@@ -25,10 +50,14 @@ if (! function_exists('can_menu')) {
 
 if (! function_exists('can_header')) {
     /**
-     * Render a sidebar section header only when the permission passes.
+     * Render a sidebar section header only when permission and (optional) subscription feature toggle pass.
      */
-    function can_header(?string $permission, string $label): string
+    function can_header(?string $permission, string $label, ?string $feature = null): string
     {
+        if ($feature !== null && $feature !== '' && ! tenant_feature_enabled($feature)) {
+            return '';
+        }
+
         if ($permission === null || $permission === '') {
             return '<li class="nav-header">' . esc($label) . '</li>';
         }

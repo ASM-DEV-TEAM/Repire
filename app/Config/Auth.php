@@ -43,7 +43,7 @@ class Auth extends BaseConfig
     /**
      * Base role presets.
      *
-     * @var array<string, array{scope: string, label: string, allBranches?: bool, permissions: list<string>}>
+     * @var array<string, array{scope: string, label: string, permissions: list<string>}>
      */
     public array $groupRoles = [
         'super_admin' => [
@@ -59,13 +59,11 @@ class Auth extends BaseConfig
         'owner' => [
             'scope'       => 'tenant',
             'label'       => 'Organization Owner',
-            'allBranches' => true,
             'permissions' => ['*'],
         ],
-        'branch_manager' => [
+        'manager' => [
             'scope'       => 'tenant',
             'label'       => 'Branch Manager',
-            'allBranches' => false,
             'permissions' => [
                 'people.*', 'inventory.*', 'repair.*', 'pos.*',
                 'accounting.account.view', 'accounting.shift.*',
@@ -76,7 +74,6 @@ class Auth extends BaseConfig
         'technician' => [
             'scope'       => 'tenant',
             'label'       => 'Repair Technician',
-            'allBranches' => false,
             'permissions' => [
                 'customers.view',
                 'repair.device.*', 'repair.ticket.view', 'repair.ticket.update',
@@ -87,7 +84,6 @@ class Auth extends BaseConfig
         'receptionist' => [
             'scope'       => 'tenant',
             'label'       => 'Front Desk / Receptionist',
-            'allBranches' => false,
             'permissions' => [
                 'customers.*',
                 'repair.device.*', 'repair.ticket.view', 'repair.ticket.create',
@@ -100,7 +96,6 @@ class Auth extends BaseConfig
         'cashier' => [
             'scope'       => 'tenant',
             'label'       => 'POS Cashier',
-            'allBranches' => false,
             'permissions' => [
                 'customers.*',
                 'pos.sale.view', 'pos.sale.create', 'pos.sale.suspend', 'pos.discount.apply',
@@ -152,6 +147,19 @@ class Auth extends BaseConfig
         }
 
         return $roles;
+    }
+
+    /**
+     * Normalizes legacy role slugs to canonical slugs.
+     */
+    public function normalizeGroupRole(string $role): string
+    {
+        $role = strtolower(trim($role));
+
+        return match ($role) {
+            'branch_manager' => 'manager',
+            default => $role,
+        };
     }
 
     /** @return list<string> */

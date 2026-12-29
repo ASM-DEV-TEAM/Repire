@@ -40,8 +40,8 @@ final class Phase35SubscriptionTest extends CIUnitTestCase
         Services::context()->setContext(null, $tenantId, 1);
         $svc = new SubscriptionService();
         $this->assertTrue($svc->isExpired($tenantId));
-        $this->assertFalse($svc->moduleEnabled('repair', $tenantId));
-        $this->assertTrue($svc->moduleEnabled('pos', $tenantId));
+        $this->assertFalse($svc->featureEnabled('repair', $tenantId));
+        $this->assertTrue($svc->featureEnabled('pos', $tenantId));
     }
 
     public function testLimitsEnforced(): void

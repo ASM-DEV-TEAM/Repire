@@ -44,12 +44,12 @@ $statusBadge = match ($status) {
                         <dt class="col-sm-4 text-body-secondary">Staff limit</dt>
                         <dd class="col-sm-8 tabular-nums"><?= esc((string) ($staffLimit ?? '')) ?></dd>
 
-                        <dt class="col-sm-4 text-body-secondary mb-0">Modules</dt>
+                        <dt class="col-sm-4 text-body-secondary mb-0">Enabled features</dt>
                         <dd class="col-sm-8 mb-0">
-                            <?php foreach (($modules ?? []) as $module): ?>
-                                <span class="badge text-bg-light border me-1 mb-1"><?= esc((string) $module) ?></span>
+                            <?php foreach (($features ?? []) as $feature): ?>
+                                <span class="badge text-bg-light border me-1 mb-1"><?= esc((string) $feature) ?></span>
                             <?php endforeach; ?>
-                            <?php if (empty($modules)): ?>
+                            <?php if (empty($features)): ?>
                                 <span class="text-body-secondary">None</span>
                             <?php endif; ?>
                         </dd>

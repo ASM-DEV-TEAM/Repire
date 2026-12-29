@@ -51,7 +51,12 @@ Every AI coding agent and human developer working in this repository MUST read a
 
 ## 3. Pragmatic Hybrid HMVC Directory Layout
 
-Core SaaS infrastructure lives natively in `app/*`. Only the **4 bounded business domains** live in `app/Modules/*` via native CI4 PSR-4 (`'Modules' => APPPATH . 'Modules'`).
+Core SaaS infrastructure lives natively in `app/*`. Only the business HMVC modules live in `app/Modules/*` via native CI4 PSR-4 (`'Modules' => APPPATH . 'Modules'`).
+
+### Terminology (avoid "module" confusion)
+- **Business HMVC module**: code/route unit under `app/Modules/<Name>` (e.g. `Inventory`, `Repair`, `POS`).
+- **Permission domain/prefix**: first segment of a permission code used by `can()`/`authorize()` (e.g. `inventory.*`, `accounting.*`, `settings.*`, `platform.*`). This is not always an HMVC module.
+- **Subscription feature toggle**: plan key checked by `SubscriptionService::featureEnabled()` (e.g. `inventory`, `repair`, `pos`, `accounting`). It may share the same name as an HMVC module or permission domain, but it is a separate concept.
 
 ```text
 app/
@@ -82,9 +87,8 @@ app/
 ├── Services/                # ContextService, AuthService, PermissionMatcher, PermissionCompiler, InviteService, SequenceService
 ├── Views/                   # layouts/adminlte.php, layouts/public.php, partials/*, auth/*, platform/*, tenant/*, people/*
 │
-└── Modules/                 # 4 Self-Contained Business Verticals
+└── Modules/                 # Business HMVC modules
     ├── Inventory/           # [HUB] Items (stock/service/kit), Receivings, Transfers, StockLedgerService
-    ├── Accounting/          # [HUB] Accounts, Cash Shifts (Cashups), Expenses, AccountLedgerService
     ├── Repair/              # [SPOKE] Devices, Tickets, Workbench, Part Requisition, Warranties, Public Portal
     └── POS/                 # [SPOKE] Sales Register, Suspended Sales, Returns, Split Payments, Unified Repair Checkout
 ```
@@ -132,8 +136,8 @@ app/Modules/<Module>/
 3. **Tenant `owner`** (`users.tenant_id = <id>`, `users.group_role = 'owner'`, `users.is_tenant_owner = 1`):
    - Automatically assigned to the **first user who registers a new tenant**.
    - Holds `['*']` across **all current and future branches within their `tenant_id` scope only**. Never has `platform.*` permissions.
-4. **Tenant Staff** (`branch_manager`, `technician`, `receptionist`, `cashier`, etc.):
-   - Scoped to `users.tenant_id` and assigned to specific branches in `user_branches` with optional `(+,-)` permission deltas.
+4. **Tenant Staff** (`manager`, `technician`, `receptionist`, `cashier`, etc.):
+   - Scoped to `users.tenant_id` and assigned to specific branches in `employee_branches` (DB/UI assignment) with optional `(+,-)` permission deltas.
 
 ### Mandatory Tenant & Branch Query Guardrails
 1. **Use Base Scoped Models**:
@@ -184,7 +188,7 @@ app/Modules/<Module>/
      - `app/Controllers/` (เช่น `DashboardController`) -> บังคับ Login
      - `app/Controllers/Platform/` -> บังคับ Login + `PlatformFilter`
      - `app/Controllers/Tenant/` -> บังคับ Login + `TenantContextFilter` + `SubscriptionFilter`
-     - `app/Modules/<Module>/Controllers/` (ยกเว้น `Guest/`) -> บังคับ Login + `TenantContextFilter` + `BranchContextFilter` + `SubscriptionFilter` + `ModuleGateFilter` (ตรวจ `SubscriptionService::moduleEnabled` + `can('<module>.*')`)
+     - `app/Modules/<Module>/Controllers/` (ยกเว้น `Guest/`) -> บังคับ Login + `TenantContextFilter` + `BranchContextFilter` + `SubscriptionFilter` + `ModuleGateFilter` (ตรวจ subscription feature toggle `SubscriptionService::featureEnabled()` + permission domain `can('<slug>.*')` สำหรับ business HMVC module)
    - ทุก Controller และ Closure Route ที่อยู่นอก `Guest/` และ `Auth/` ถูกบล็อกแบบ Fail-Closed โดย `AuthFilter`, ในขณะที่ `AuthFilter` ยัง hydrate `ContextService` แบบ Passive เมื่อมี Session ถูกต้องบนหน้า `Guest/` และ `Auth/`
 
 ---

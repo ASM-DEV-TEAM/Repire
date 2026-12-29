@@ -41,7 +41,7 @@
 | **Root SuperAdmin** | `NULL` | `super_admin` | `is_root = 1` | **Singleton** (only 1 first user in entire system). Manages all tenants AND manages platform `admin` accounts (`platform.*`). Immutable root status. |
 | **Platform Admin** | `NULL` | `admin` | `is_root = 0` | Manages/supports all tenants (`platform.tenant.*`). **Forbidden** from creating, editing, or deleting `super_admin` or other `admin` accounts. |
 | **Tenant Owner** | `<tenant_id>` | `owner` | `is_tenant_owner = 1` | First user registered for a tenant. Automatic `['*']` across all current and future branches of that `tenant_id` only. |
-| **Tenant Staff** | `<tenant_id>` | `branch_manager`, `technician`, `receptionist`, `cashier` | `is_tenant_owner = 0` | Access restricted to assigned rows in `user_branches` for their `tenant_id`, modified by per-branch `(+,-)` `permission_deltas`. |
+| **Tenant Staff** | `<tenant_id>` | `manager`, `technician`, `receptionist`, `cashier` | `is_tenant_owner = 0` | Access restricted to assigned rows in `user_branches` / `employee_branches` for their `tenant_id`, modified by per-branch `(+,-)` `permission_deltas`. |
 
 ### 2.2 Staff Onboarding Flows (Requirements 5, 6, 7)
 
@@ -62,6 +62,8 @@
 ---
 
 ## 3. Unified `app/Config/Auth.php` & Wildcard RBAC Engine
+
+> Terminology: **Business HMVC module** = `app/Modules/<Name>` code/route unit. **Permission domain/prefix** = first segment in permission codes (`inventory.*`, `accounting.*`). **Subscription feature toggle** = plan key checked by `SubscriptionService`. Names may overlap but are different concepts (e.g. `accounting` is a core permission domain/toggle, not an HMVC module).
 
 ### 3.1 Master Permission Catalog (Core + Module-Owned, composed by `Config\Auth`)
 
@@ -119,13 +121,11 @@ public array $groupRoles = [
     'owner' => [
         'scope'       => 'tenant',
         'label'       => 'Organization Owner',
-        'allBranches' => true,
         'permissions' => ['*'], // Expands to all non-platform permissions
     ],
-    'branch_manager' => [
+    'manager' => [
         'scope'       => 'tenant',
         'label'       => 'Branch Manager',
-        'allBranches' => false,
         'permissions' => [
             'people.*', 'inventory.*', 'repair.*', 'pos.*',
             'accounting.account.view', 'accounting.shift.*',
@@ -136,7 +136,6 @@ public array $groupRoles = [
     'technician' => [
         'scope'       => 'tenant',
         'label'       => 'Repair Technician',
-        'allBranches' => false,
         'permissions' => [
             'people.customer.view',
             'repair.device.*', 'repair.ticket.view', 'repair.ticket.update',
@@ -147,7 +146,6 @@ public array $groupRoles = [
     'receptionist' => [
         'scope'       => 'tenant',
         'label'       => 'Front Desk / Receptionist',
-        'allBranches' => false,
         'permissions' => [
             'people.customer.*',
             'repair.device.*', 'repair.ticket.view', 'repair.ticket.create',
@@ -160,7 +158,6 @@ public array $groupRoles = [
     'cashier' => [
         'scope'       => 'tenant',
         'label'       => 'POS Cashier',
-        'allBranches' => false,
         'permissions' => [
             'people.customer.*',
             'pos.sale.view', 'pos.sale.create', 'pos.sale.suspend', 'pos.discount.apply',

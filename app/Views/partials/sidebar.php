@@ -35,12 +35,18 @@ $platformMode = $isPlatformScope ?? false;
                 <?php else: ?>
                     <?= can_header(null, 'OPERATIONS') ?>
                     <?= can_menu(null, '<li class="nav-item"><a href="' . esc(site_url('dashboard'), 'attr') . '" class="nav-link ' . menu_active('dashboard') . '"><i class="nav-icon bi bi-speedometer2"></i><p>Dashboard</p></a></li>') ?>
-                    <?= can_menu('pos.*', '<li class="nav-item"><a href="' . esc(site_url('pos'), 'attr') . '" class="nav-link ' . menu_active('pos') . '"><i class="nav-icon bi bi-calculator"></i><p>POS Register</p></a></li>') ?>
-                    <?= can_menu('repair.*', '<li class="nav-item"><a href="' . esc(site_url('repairs'), 'attr') . '" class="nav-link ' . menu_active('repairs') . '"><i class="nav-icon bi bi-wrench-adjustable-circle"></i><p>Repair Workbench</p></a></li>') ?>
+                    <?= can_menu('pos.*', '<li class="nav-item"><a href="' . esc(site_url('pos'), 'attr') . '" class="nav-link ' . menu_active('pos') . '"><i class="nav-icon bi bi-calculator"></i><p>POS Register</p></a></li>', 'pos') ?>
+                    <?= can_menu('repair.*', '<li class="nav-item"><a href="' . esc(site_url('repairs'), 'attr') . '" class="nav-link ' . menu_active('repairs') . '"><i class="nav-icon bi bi-wrench-adjustable-circle"></i><p>Repair Workbench</p></a></li>', 'repair') ?>
 
-                    <?= can_header('inventory.*|accounting.*', 'STOCK &amp; FINANCE HUBS') ?>
-                    <?= can_menu('inventory.*', '<li class="nav-item"><a href="' . esc(site_url('inventory'), 'attr') . '" class="nav-link ' . menu_active('inventory') . '"><i class="nav-icon bi bi-box-seam"></i><p>Inventory &amp; Stock</p></a></li>') ?>
-                    <?= can_menu('accounting.*', '<li class="nav-item"><a href="' . esc(site_url('accounting'), 'attr') . '" class="nav-link ' . menu_active('accounting') . '"><i class="nav-icon bi bi-cash-coin"></i><p>Accounting &amp; Cashups</p></a></li>') ?>
+                    <?php
+                    $showInventory  = tenant_feature_enabled('inventory') && (function_exists('can') ? can('inventory.*') : true);
+                    $showAccounting = tenant_feature_enabled('accounting') && (function_exists('can') ? can('accounting.*') : true);
+                    ?>
+                    <?php if ($showInventory || $showAccounting): ?>
+                        <li class="nav-header">STOCK &amp; FINANCE HUBS</li>
+                    <?php endif; ?>
+                    <?= can_menu('inventory.*', '<li class="nav-item"><a href="' . esc(site_url('inventory'), 'attr') . '" class="nav-link ' . menu_active('inventory') . '"><i class="nav-icon bi bi-box-seam"></i><p>Inventory &amp; Stock</p></a></li>', 'inventory') ?>
+                    <?= can_menu('accounting.*', '<li class="nav-item"><a href="' . esc(site_url('accounting'), 'attr') . '" class="nav-link ' . menu_active('accounting') . '"><i class="nav-icon bi bi-cash-coin"></i><p>Accounting &amp; Cashups</p></a></li>', 'accounting') ?>
 
                     <?= can_header('customers.*|suppliers.*', 'PEOPLE DIRECTORY') ?>
                     <?= can_menu('customers.*', '<li class="nav-item"><a href="' . esc(site_url('customers'), 'attr') . '" class="nav-link ' . menu_active('customers') . '"><i class="nav-icon bi bi-people"></i><p>Customers</p></a></li>') ?>

@@ -9,6 +9,12 @@ use Config\Services;
 /**
  * Classifies the routed controller by folder/namespace convention so global filters
  * self-activate without cluttering `Config/Routes.php` with per-route filter arrays.
+ *
+ * Terminology:
+ * - Business HMVC module = app/Modules/<Name> (route/controller namespace).
+ * - Permission domain/prefix = first segment of permission code (can()).
+ * - Subscription feature toggle = SubscriptionService::featureEnabled() key.
+ * These may share names but are different concepts.
  */
 final class ControllerScope
 {
@@ -59,21 +65,35 @@ final class ControllerScope
         return $c !== null && str_starts_with($c, 'App\\Controllers\\Tenant\\');
     }
 
+    /** @deprecated Use isTenantBusinessModule() */
     public static function isTenantModule(): bool
     {
-        return self::moduleSlug() !== null;
+        return self::isTenantBusinessModule();
+    }
+
+    public static function isTenantBusinessModule(): bool
+    {
+        return self::businessModuleSlug() !== null;
     }
 
     public static function isTenant(): bool
     {
-        return self::isTenantCore() || self::isTenantModule();
+        return self::isTenantCore() || self::isTenantBusinessModule();
     }
 
     /**
-     * Returns the lowercased business module slug (`inventory`, `accounting`, `repair`, `pos`)
-     * when the controller is a non-Guest module controller (`Modules\<Mod>\Controllers\*`).
+     * @deprecated Use businessModuleSlug()
      */
     public static function moduleSlug(): ?string
+    {
+        return self::businessModuleSlug();
+    }
+
+    /**
+     * Returns the lowercased business HMVC module slug (e.g. `inventory`, `repair`, `pos`)
+     * when the controller is a non-Guest module controller (`Modules\<Name>\Controllers\*`).
+     */
+    public static function businessModuleSlug(): ?string
     {
         $c = self::current();
         if ($c === null || self::isGuest()) {
