@@ -1,0 +1,55 @@
+/* Repire — AdminLTE 4 & OSPOS-Inspired SaaS UI Styles */
+
+:root {
+    --repire-brand-primary: #0d6efd;
+    --repire-brand-accent: #198754;
+}
+
+.tabular-nums,
+.money-amount,
+.doc-number {
+    font-variant-numeric: tabular-nums;
+}
+
+.brand-badge-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.45rem;
+    background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+    color: #fff;
+    font-size: 1.05rem;
+}
+
+/* Public Auth / Invite / Tracking Layout */
+.repire-public-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 2rem 1rem;
+    background: radial-gradient(circle at top right, rgba(13, 110, 253, 0.08), transparent 45%),
+                radial-gradient(circle at bottom left, rgba(25, 135, 84, 0.06), transparent 45%),
+                #f4f6f9;
+}
+
+.repire-public-card {
+    width: 100%;
+    margin-inline: auto;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    border-radius: 0.75rem;
+}
+
+.repire-public-card--sm {
+    max-width: 440px;
+}
+
+.repire-public-card--md {
+    max-width: 580px;
+}
+
+.repire-public-card--lg {
+    max-width: 820px;
+}
