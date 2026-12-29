@@ -7,7 +7,7 @@ namespace App\Services;
 use App\Exceptions\DomainException;
 use App\Models\BranchModel;
 use App\Models\EmployeeInviteModel;
-use App\Models\UserBranchModel;
+
 use App\Models\UserModel;
 use CodeIgniter\I18n\Time;
 use Config\Auth;
@@ -206,6 +206,17 @@ final class EmployeeOnboardingService
                 throw new DomainException('Unable to create staff account.');
             }
 
+            $employeeId = (new \App\Models\EmployeeModel())->forTenant($tenantId)->insert([
+                'tenant_id'            => $tenantId,
+                'user_id'              => $userId,
+                'group_role'           => (string) $invite['group_role'],
+                'status'               => 'active',
+                'must_change_password' => 0,
+            ]);
+            if (! is_int($employeeId) || $employeeId <= 0) {
+                throw new DomainException('Unable to create employee record.');
+            }
+
             foreach ($assignments as $assignment) {
                 $branchId = (int) ($assignment['branch_id'] ?? 0);
                 if ($branchId <= 0) {
@@ -217,11 +228,11 @@ final class EmployeeOnboardingService
                     $assignment['permission_deltas'] ?? ($assignment['deltas'] ?? [])
                 );
 
-                (new UserBranchModel())
+                (new \App\Models\EmployeeBranchModel())
                     ->forTenant($tenantId)
                     ->forBranch($branchId)
                     ->insert([
-                        'user_id'           => $userId,
+                        'employee_id'       => $employeeId,
                         'permission_deltas' => $deltas === [] ? null : $deltas,
                     ]);
             }
@@ -333,14 +344,6 @@ final class EmployeeOnboardingService
                     config(Auth::class)->tenantPermissions(),
                     $assignment['permission_deltas'] ?? ($assignment['deltas'] ?? [])
                 );
-
-                (new UserBranchModel())
-                    ->forTenant($tenantId)
-                    ->forBranch($branchId)
-                    ->insert([
-                        'user_id'           => $userId,
-                        'permission_deltas' => $deltas === [] ? null : $deltas,
-                    ]);
 
                 (new \App\Models\EmployeeBranchModel())
                     ->forTenant($tenantId)

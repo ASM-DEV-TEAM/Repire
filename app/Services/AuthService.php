@@ -285,12 +285,24 @@ final class AuthService
             return [];
         }
 
+        $empRow = Database::connect()
+            ->table('employees')
+            ->select('id')
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $userId)
+            ->get()
+            ->getRowArray();
+
+        if (! is_array($empRow) || ! isset($empRow['id'])) {
+            return [];
+        }
+
         $rows = Database::connect()
             ->table('branches')
             ->select('branches.*')
-            ->join('user_branches', 'user_branches.branch_id = branches.id')
-            ->where('user_branches.tenant_id', $tenantId)
-            ->where('user_branches.user_id', $userId)
+            ->join('employee_branches', 'employee_branches.branch_id = branches.id')
+            ->where('employee_branches.tenant_id', $tenantId)
+            ->where('employee_branches.employee_id', (int) $empRow['id'])
             ->where('branches.tenant_id', $tenantId)
             ->where('branches.is_active', 1)
             ->orderBy('branches.is_main', 'DESC')
