@@ -36,6 +36,15 @@ class Services extends BaseService
         return new SequenceService();
     }
 
+    public static function accountLedger(bool $getShared = true): \App\Services\AccountLedgerService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('accountLedger');
+        }
+
+        return new \App\Services\AccountLedgerService();
+    }
+
     public static function auth(bool $getShared = true): AuthService
     {
         if ($getShared) {
