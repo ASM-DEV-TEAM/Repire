@@ -17,52 +17,54 @@ $routes->post('register', 'RegistrationController::create');
 $routes->get('invite/(:segment)', 'InviteController::show/$1');
 $routes->post('invite/(:segment)', 'InviteController::accept/$1');
 
-$routes->group('app', static function (RouteCollection $routes): void {
-    $routes->get('dashboard', 'DashboardController::tenant');
-    $routes->post('branch/switch', 'BranchSwitchController::switch');
+$tenantFilters = ['filter' => ['tenant', 'subscription', 'modulegate']];
+$platformFilters = ['filter' => 'platform'];
 
-    $routes->get('employee', 'EmployeeController::index');
-    $routes->get('employee/(:num)/edit', 'EmployeeController::edit/$1');
-    $routes->post('employee', 'EmployeeController::create');
-    $routes->post('employee/(:num)', 'EmployeeController::update/$1');
-    $routes->post('employee/(:num)/suspend', 'EmployeeController::suspend/$1');
-    $routes->post('employee/(:num)/delete', 'EmployeeController::delete/$1');
-    $routes->post('staff/invites', 'EmployeeController::invite');
+// Shared dashboard (dispatches by scope)
+$routes->get('dashboard', 'DashboardController::index');
 
-    $routes->get('settings', 'TenantSettingsController::index');
-    $routes->post('settings', 'TenantSettingsController::update');
+// Tenant backoffice (root, no /app prefix)
+$routes->post('branch/switch', 'BranchSwitchController::switch', $tenantFilters);
 
-    $routes->get('subscription', 'TenantSubscriptionController::index');
+$routes->get('employee', 'EmployeeController::index', $tenantFilters);
+$routes->get('employee/(:num)/edit', 'EmployeeController::edit/$1', $tenantFilters);
+$routes->post('employee', 'EmployeeController::create', $tenantFilters);
+$routes->post('employee/(:num)', 'EmployeeController::update/$1', $tenantFilters);
+$routes->post('employee/(:num)/suspend', 'EmployeeController::suspend/$1', $tenantFilters);
+$routes->post('employee/(:num)/delete', 'EmployeeController::delete/$1', $tenantFilters);
+$routes->post('staff/invites', 'EmployeeController::invite', $tenantFilters);
 
-    $routes->get('branches', 'BranchController::index');
-    $routes->post('branches', 'BranchController::create');
+$routes->get('settings', 'TenantSettingsController::index', $tenantFilters);
+$routes->post('settings', 'TenantSettingsController::update', $tenantFilters);
 
-    $routes->get('customers', 'CustomerController::index');
-    $routes->get('customers/create', 'CustomerController::create');
-    $routes->post('customers', 'CustomerController::store');
-    $routes->get('customers/(:num)/edit', 'CustomerController::edit/$1');
-    $routes->post('customers/(:num)', 'CustomerController::update/$1');
-    $routes->post('customers/(:num)/delete', 'CustomerController::delete/$1');
+$routes->get('subscription', 'TenantSubscriptionController::index', $tenantFilters);
 
-    $routes->get('suppliers', 'SupplierController::index');
-    $routes->get('suppliers/create', 'SupplierController::create');
-    $routes->post('suppliers', 'SupplierController::store');
-    $routes->get('suppliers/(:num)/edit', 'SupplierController::edit/$1');
-    $routes->post('suppliers/(:num)', 'SupplierController::update/$1');
-    $routes->post('suppliers/(:num)/delete', 'SupplierController::delete/$1');
-});
+$routes->get('branches', 'BranchController::index', $tenantFilters);
+$routes->post('branches', 'BranchController::create', $tenantFilters);
 
-$routes->group('platform', static function (RouteCollection $routes): void {
-    $routes->get('dashboard', 'DashboardController::platform');
-    $routes->get('tenants', 'PlatformController::index');
-    $routes->post('tenants/(:num)/toggle', 'PlatformController::toggleStatus/$1');
-    $routes->post('tenants/(:num)/plan', 'PlatformController::setPlan/$1');
+$routes->get('customers', 'CustomerController::index', $tenantFilters);
+$routes->get('customers/create', 'CustomerController::create', $tenantFilters);
+$routes->post('customers', 'CustomerController::store', $tenantFilters);
+$routes->get('customers/(:num)/edit', 'CustomerController::edit/$1', $tenantFilters);
+$routes->post('customers/(:num)', 'CustomerController::update/$1', $tenantFilters);
+$routes->post('customers/(:num)/delete', 'CustomerController::delete/$1', $tenantFilters);
 
-    $routes->get('plans', 'PlatformPlanController::index');
-    $routes->post('plans', 'PlatformPlanController::create');
-    $routes->post('plans/(:num)', 'PlatformPlanController::update/$1');
-    $routes->post('plans/(:num)/delete', 'PlatformPlanController::delete/$1');
-});
+$routes->get('suppliers', 'SupplierController::index', $tenantFilters);
+$routes->get('suppliers/create', 'SupplierController::create', $tenantFilters);
+$routes->post('suppliers', 'SupplierController::store', $tenantFilters);
+$routes->get('suppliers/(:num)/edit', 'SupplierController::edit/$1', $tenantFilters);
+$routes->post('suppliers/(:num)', 'SupplierController::update/$1', $tenantFilters);
+$routes->post('suppliers/(:num)/delete', 'SupplierController::delete/$1', $tenantFilters);
+
+// Platform console (root, no /platform prefix)
+$routes->get('tenants', 'PlatformController::index', $platformFilters);
+$routes->post('tenants/(:num)/toggle', 'PlatformController::toggleStatus/$1', $platformFilters);
+$routes->post('tenants/(:num)/plan', 'PlatformController::setPlan/$1', $platformFilters);
+
+$routes->get('plans', 'PlatformPlanController::index', $platformFilters);
+$routes->post('plans', 'PlatformPlanController::create', $platformFilters);
+$routes->post('plans/(:num)', 'PlatformPlanController::update/$1', $platformFilters);
+$routes->post('plans/(:num)/delete', 'PlatformPlanController::delete/$1', $platformFilters);
 
 /*
  * --------------------------------------------------------------------

@@ -65,14 +65,14 @@ class RegistrationController extends BaseController
         session()->regenerate(true);
         Services::auth()->loginUser($result['user']);
 
-        return redirect()->to(site_url('app/dashboard'))
+        return redirect()->to(site_url('dashboard'))
             ->with('success', 'Your organization has been created. Welcome to Repire.');
     }
 
     private function destination(): string
     {
         return Services::context()->isPlatformScope()
-            ? site_url('platform/dashboard')
-            : site_url('app/dashboard');
+            ? site_url('dashboard')
+            : site_url('dashboard');
     }
 }

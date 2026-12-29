@@ -24,6 +24,7 @@ final class AuthFilter implements FilterInterface
 
         $userId = session()->get(config(Auth::class)->sessionUserKey);
         if (! is_numeric($userId)) {
+            $this->storeIntendedUrl();
             return redirect()->to(site_url('login'))->with('error', 'Please sign in to continue.');
         }
 
@@ -33,12 +34,23 @@ final class AuthFilter implements FilterInterface
             $auth->logout();
             session()->regenerate(true);
 
+            $this->storeIntendedUrl();
             return redirect()->to(site_url('login'))->with('error', 'Your session has expired or your account is inactive.');
         }
 
         $auth->hydrateContext($user);
 
         return null;
+    }
+
+    private function storeIntendedUrl(): void
+    {
+        $request = \Config\Services::request();
+        $path = trim($request->getUri()->getPath(), '/');
+        if ($path === '' || $path === 'login') {
+            return;
+        }
+        session()->set('intended_url', '/' . $path);
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)

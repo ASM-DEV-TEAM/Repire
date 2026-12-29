@@ -23,7 +23,7 @@ final class Phase3SmokeTest extends CIUnitTestCase
 
     public function testAppDashboardRequiresAuth(): void
     {
-        $result = $this->get('app/dashboard');
+        $result = $this->get('dashboard');
         $this->assertTrue(in_array($result->response()->getStatusCode(), [302, 401, 403], true));
     }
 }

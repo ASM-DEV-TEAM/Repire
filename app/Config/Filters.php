@@ -100,10 +100,5 @@ class Filters extends BaseFilters
     /**
      * @var array<string, array<string, list<string>>>
      */
-    public array $filters = [
-        'tenant'        => ['before' => ['app/*']],
-        'platform'      => ['before' => ['platform/*']],
-        'subscription'  => ['before' => ['app/*']],
-        'modulegate'    => ['before' => ['app/*']],
-    ];
+    public array $filters = [];
 }

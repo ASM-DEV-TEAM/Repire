@@ -44,7 +44,7 @@ $platformMode = $isPlatformScope ?? false;
     <?php if (! $platformMode): ?>
         <!-- Active Branch Switcher (AGENTS.md 8.1) -->
         <?php if (count($branches) > 1): ?>
-            <form action="<?= esc(site_url('app/branch/switch'), 'attr') ?>" method="post" class="d-none d-sm-inline-flex align-items-center m-0">
+            <form action="<?= esc(site_url('branch/switch'), 'attr') ?>" method="post" class="d-none d-sm-inline-flex align-items-center m-0">
                 <?= csrf_field() ?>
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-body-secondary text-secondary" title="Active Branch">
@@ -70,14 +70,14 @@ $platformMode = $isPlatformScope ?? false;
 
         <!-- Quick Action Shortcuts -->
         <?php if ($canCheck('repair.ticket.create')): ?>
-            <a href="<?= esc(site_url('app/repairs/create'), 'attr') ?>" class="btn btn-sm btn-primary d-none d-md-inline-flex align-items-center">
+            <a href="<?= esc(site_url('repairs/create'), 'attr') ?>" class="btn btn-sm btn-primary d-none d-md-inline-flex align-items-center">
                 <i class="bi bi-plus-lg me-1"></i>
                 <span>Repair Ticket</span>
             </a>
         <?php endif; ?>
 
         <?php if ($canCheck('pos.sale.create')): ?>
-            <a href="<?= esc(site_url('app/pos'), 'attr') ?>" class="btn btn-sm btn-success d-none d-md-inline-flex align-items-center">
+            <a href="<?= esc(site_url('pos'), 'attr') ?>" class="btn btn-sm btn-success d-none d-md-inline-flex align-items-center">
                 <i class="bi bi-calculator me-1"></i>
                 <span>POS Register</span>
             </a>

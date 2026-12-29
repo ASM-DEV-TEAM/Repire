@@ -8,6 +8,17 @@ use Config\Services;
 
 class DashboardController extends BaseController
 {
+    public function index()
+    {
+        $context = \Config\Services::context();
+
+        if ($context->isPlatformScope()) {
+            return $this->platform();
+        }
+
+        return $this->tenant();
+    }
+
     public function tenant()
     {
         $context = Services::context();

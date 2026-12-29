@@ -35,11 +35,11 @@ final class Phase3UserFlowTest extends CIUnitTestCase
         $bootstrap = new PlatformBootstrapService();
         $user = $bootstrap->createRootSuperAdmin('Root', 'root@repire.test', 'Secret123!');
 
-        $response = $this->withSession(['auth_user_id' => $user['id']])->get('platform/dashboard');
+        $response = $this->withSession(['auth_user_id' => $user['id']])->get('dashboard');
         $response->assertStatus(200);
         $response->assertSee('Platform Console');
 
-        $tenants = $this->withSession(['auth_user_id' => $user['id']])->get('platform/tenants');
+        $tenants = $this->withSession(['auth_user_id' => $user['id']])->get('tenants');
         $tenants->assertStatus(200);
     }
 
@@ -54,14 +54,14 @@ final class Phase3UserFlowTest extends CIUnitTestCase
         ]);
 
         $userId = (int) $result['user']['id'];
-        $response = $this->withSession(['auth_user_id' => $userId])->get('app/dashboard');
+        $response = $this->withSession(['auth_user_id' => $userId])->get('dashboard');
         $response->assertStatus(200);
         $response->assertSee('Welcome');
 
-        $settings = $this->withSession(['auth_user_id' => $userId])->get('app/settings');
+        $settings = $this->withSession(['auth_user_id' => $userId])->get('settings');
         $settings->assertStatus(200);
 
-        $branches = $this->withSession(['auth_user_id' => $userId])->get('app/branches');
+        $branches = $this->withSession(['auth_user_id' => $userId])->get('branches');
         $branches->assertStatus(200);
     }
 
@@ -92,11 +92,11 @@ final class Phase3UserFlowTest extends CIUnitTestCase
         $cashierId = (int) $cashier['id'];
 
         // cashier can view dashboard
-        $dash = $this->withSession(['auth_user_id' => $cashierId])->get('app/dashboard');
+        $dash = $this->withSession(['auth_user_id' => $cashierId])->get('dashboard');
         $dash->assertStatus(200);
 
         // cashier cannot access staff management
-        $resp = $this->withSession(['auth_user_id' => $cashierId])->get('app/employee');
+        $resp = $this->withSession(['auth_user_id' => $cashierId])->get('employee');
         $resp->assertStatus(403);
     }
 }

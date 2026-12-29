@@ -12,6 +12,11 @@ class AuthController extends BaseController
     public function login()
     {
         if (auth_user() !== null) {
+            $intended = session()->get('intended_url');
+            if (is_string($intended) && $intended !== '') {
+                session()->remove('intended_url');
+                return redirect()->to($intended);
+            }
             return redirect()->to($this->destination());
         }
 
@@ -49,6 +54,13 @@ class AuthController extends BaseController
         session()->regenerate(true);
         Services::auth()->loginUser($result['user']);
 
+        $intended = session()->get('intended_url');
+        if (is_string($intended) && $intended !== '') {
+            session()->remove('intended_url');
+            return redirect()->to($intended)
+                ->with('success', 'Welcome back, ' . (string) (is_array($result['user']) ? ($result['user']['full_name'] ?? $result['user']['email'] ?? '') : ''));
+        }
+
         return redirect()->to($this->destination())
             ->with('success', 'Welcome back, ' . (string) (is_array($result['user']) ? ($result['user']['full_name'] ?? $result['user']['email'] ?? '') : ''));
     }
@@ -66,10 +78,6 @@ class AuthController extends BaseController
     {
         $context = Services::context();
 
-        if ($context->isPlatformScope()) {
-            return site_url('platform/dashboard');
-        }
-
-        return site_url('app/dashboard');
+        return site_url('dashboard');
     }
 }
