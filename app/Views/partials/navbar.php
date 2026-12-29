@@ -12,7 +12,7 @@ declare(strict_types=1);
  * @var array{full_name?: string, email?: string, group_role?: string}|object|null $currentUser
  * @var bool                                                     $isPlatformScope
  */
-$canCheck = static fn (string $expr): bool => function_exists('can') ? can($expr) : true;
+$canCheck = static fn (string $expr): bool => function_exists('can') && auth_user() !== null ? can($expr) : true;
 
 $branches       = $permittedBranches ?? [];
 $currentBranch  = $activeBranch ?? null;

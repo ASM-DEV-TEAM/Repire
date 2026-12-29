@@ -34,6 +34,6 @@ final class StaffInviteModel extends BaseTenantModel
         'tenant_id'               => 'integer',
         'invited_by_user_id'      => 'integer',
         'branch_assignments_json' => '?json-array',
-        'accepted_user_id'        => 'integer',
+        'accepted_user_id'        => '?integer',
     ];
 }

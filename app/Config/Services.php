@@ -1,23 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Config;
 
+use App\Services\AuthService;
+use App\Services\AuthorizationService;
 use App\Services\ContextService;
+use App\Services\PlatformBootstrapService;
 use App\Services\SequenceService;
+use App\Services\StaffOnboardingService;
+use App\Services\TenantRegistrationService;
 use CodeIgniter\Config\BaseService;
 
 /**
- * Services Configuration file.
- *
- * Services are simply other classes/libraries that the system uses
- * to do its job. This is used by CodeIgniter to allow the core of the
- * framework to be swapped out easily without affecting the usage within
- * the rest of your application.
- *
- * This file holds any application-specific services, or service overrides
- * that you might need. An example has been included with the general
- * method format you should use for your service methods. For more examples,
- * see the core Services file at system/Config/Services.php.
+ * Application service container bindings.
  */
 class Services extends BaseService
 {
@@ -37,5 +34,50 @@ class Services extends BaseService
         }
 
         return new SequenceService();
+    }
+
+    public static function auth(bool $getShared = true): AuthService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('auth');
+        }
+
+        return new AuthService();
+    }
+
+    public static function authz(bool $getShared = true): AuthorizationService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('authz');
+        }
+
+        return new AuthorizationService();
+    }
+
+    public static function tenantRegistration(bool $getShared = true): TenantRegistrationService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('tenantRegistration');
+        }
+
+        return new TenantRegistrationService();
+    }
+
+    public static function staffOnboarding(bool $getShared = true): StaffOnboardingService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('staffOnboarding');
+        }
+
+        return new StaffOnboardingService();
+    }
+
+    public static function platformBootstrap(bool $getShared = true): PlatformBootstrapService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('platformBootstrap');
+        }
+
+        return new PlatformBootstrapService();
     }
 }

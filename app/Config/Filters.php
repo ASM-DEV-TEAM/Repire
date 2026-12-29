@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Config;
 
+use App\Filters\AuthFilter;
+use App\Filters\BranchContextFilter;
+use App\Filters\PermissionFilter;
+use App\Filters\PlatformFilter;
+use App\Filters\TenantContextFilter;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
 use CodeIgniter\Filters\CSRF;
@@ -32,6 +37,11 @@ class Filters extends BaseFilters
         'forcehttps'    => ForceHTTPS::class,
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
+        'auth'          => AuthFilter::class,
+        'tenant'        => TenantContextFilter::class,
+        'branch'        => BranchContextFilter::class,
+        'platform'      => PlatformFilter::class,
+        'can'           => PermissionFilter::class,
     ];
 
     /**
