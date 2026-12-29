@@ -6,7 +6,7 @@ use App\Exceptions\TenantContextException;
 use App\Models\BranchModel;
 use App\Models\CustomerModel;
 use App\Models\TenantModel;
-use App\Models\UserBranchModel;
+use App\Models\EmployeeBranchModel;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Config\Services;
@@ -16,6 +16,9 @@ use Config\Services;
  */
 final class Phase1TenantIsolationTest extends CIUnitTestCase
 {
+    /** @var array<int,int> */
+    protected array $employeeIds = [];
+
     use DatabaseTestTrait;
 
     protected $namespace = null;
@@ -116,9 +119,9 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
         $userId               = $this->createUser($tenantA, 'staff@alpha.test');
 
         Services::context()->setContext(null, $tenantA, $branchA1);
-        $branchModel = new UserBranchModel();
+        $branchModel = new EmployeeBranchModel();
         $row1        = $branchModel->insert([
-            'user_id'           => $userId,
+            'employee_id'       => $this->employeeIds[$userId],
             'permission_deltas' => ['+pos.sale.return'],
         ]);
         $this->assertIsInt($row1);
@@ -128,37 +131,37 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
         $this->assertSame(['+pos.sale.return'], $stored['permission_deltas']);
 
         Services::context()->setContext(null, $tenantA, $branchA2);
-        $row2 = (new UserBranchModel())->insert([
-            'user_id'           => $userId,
+        $row2 = (new EmployeeBranchModel())->insert([
+            'employee_id'       => $this->employeeIds[$userId],
             'permission_deltas' => ['-repair.part.return'],
         ]);
         $this->assertIsInt($row2);
 
-        $branchOneRows = (new UserBranchModel())->findAll();
+        $branchOneRows = (new EmployeeBranchModel())->findAll();
         $this->assertCount(1, $branchOneRows);
         $this->assertSame($branchA2, (int) $branchOneRows[0]['branch_id']);
 
-        $allRows = (new UserBranchModel())->forPermittedBranches()->findAll();
+        $allRows = (new EmployeeBranchModel())->forPermittedBranches()->findAll();
         $this->assertCount(2, $allRows);
 
-        $explicitRows = (new UserBranchModel())->forBranches([$branchA1])->findAll();
+        $explicitRows = (new EmployeeBranchModel())->forBranches([$branchA1])->findAll();
         $this->assertCount(1, $explicitRows);
         $this->assertSame($branchA1, (int) $explicitRows[0]['branch_id']);
 
-        $otherBranch = (new UserBranchModel())->forBranch($branchA1)->find($row1);
+        $otherBranch = (new EmployeeBranchModel())->forBranch($branchA1)->find($row1);
         $this->assertSame($row1, (int) $otherBranch['id']);
 
         // Cross-branch update/delete cannot touch another branch's row.
-        $model = new UserBranchModel();
+        $model = new EmployeeBranchModel();
         $model->update($row1, ['permission_deltas' => ['-everything']]);
         $model->delete($row1);
 
-        $unchanged = $this->db->table('user_branches')->where('id', $row1)->get()->getRowArray();
+        $unchanged = $this->db->table('employee_branches')->where('id', $row1)->get()->getRowArray();
         $this->assertSame('["+pos.sale.return"]', $unchanged['permission_deltas']);
 
         // Branch and tenant scope fields are stripped from updates.
         $model->update($row2, ['permission_deltas' => ['+pos.sale.void'], 'branch_id' => $branchA1]);
-        $updated = $this->db->table('user_branches')->where('id', $row2)->get()->getRowArray();
+        $updated = $this->db->table('employee_branches')->where('id', $row2)->get()->getRowArray();
         $this->assertSame('["+pos.sale.void"]', $updated['permission_deltas']);
         $this->assertSame($branchA2, (int) $updated['branch_id']);
     }
@@ -166,7 +169,7 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
     public function testBranchModelThrowsWithoutBranchContext(): void
     {
         $this->expectException(TenantContextException::class);
-        (new UserBranchModel())->findAll();
+        (new EmployeeBranchModel())->findAll();
     }
 
     public function testBranchModelRejectsInsertWithAnotherBranchId(): void
@@ -178,9 +181,9 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
         Services::context()->setContext(null, $tenantA, $branchA1);
 
         try {
-            (new UserBranchModel())->insert([
-                'user_id'   => $userId,
-                'branch_id' => $branchA2,
+            (new EmployeeBranchModel())->insert([
+                'employee_id' => $this->employeeIds[$userId],
+                'branch_id'   => $branchA2,
             ]);
             $this->fail('Expected branch mismatch exception.');
         } catch (TenantContextException $e) {
@@ -196,7 +199,7 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
         Services::context()->setContext(null, $tenantA, $branchA1);
 
         $this->expectException(TenantContextException::class);
-        (new UserBranchModel())->forAllBranches()->insert(['user_id' => $userId]);
+        (new EmployeeBranchModel())->forAllBranches()->insert(['employee_id' => $this->employeeIds[$userId]]);
     }
 
     /**
@@ -255,6 +258,21 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
             'updated_at'      => $now,
         ]);
 
-        return (int) $this->db->insertID();
+        $userId = (int) $this->db->insertID();
+
+        $this->db->table('employees')->insert([
+            'tenant_id'            => $tenantId,
+            'user_id'              => $userId,
+            'group_role'           => 'cashier',
+            'status'               => 'active',
+            'must_change_password' => 0,
+            'created_at'           => $now,
+            'updated_at'           => $now,
+        ]);
+
+        $employeeId = (int) $this->db->insertID();
+        $this->employeeIds[$userId] = $employeeId;
+
+        return $userId;
     }
 }

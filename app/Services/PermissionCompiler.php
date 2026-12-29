@@ -120,25 +120,18 @@ final class PermissionCompiler
             ->get()
             ->getRowArray();
 
-        if (is_array($employeeRow) && isset($employeeRow['id'])) {
-            $row = Database::connect()
-                ->table('employee_branches')
-                ->select('permission_deltas')
-                ->where('tenant_id', $tenantId)
-                ->where('employee_id', (int) $employeeRow['id'])
-                ->where('branch_id', $branchId)
-                ->get()
-                ->getRowArray();
-        } else {
-            $row = Database::connect()
-                ->table('user_branches')
-                ->select('permission_deltas')
-                ->where('tenant_id', $tenantId)
-                ->where('user_id', $userId)
-                ->where('branch_id', $branchId)
-                ->get()
-                ->getRowArray();
+        if (! is_array($employeeRow) || ! isset($employeeRow['id'])) {
+            return [[], []];
         }
+
+        $row = Database::connect()
+            ->table('employee_branches')
+            ->select('permission_deltas')
+            ->where('tenant_id', $tenantId)
+            ->where('employee_id', (int) $employeeRow['id'])
+            ->where('branch_id', $branchId)
+            ->get()
+            ->getRowArray();
 
         if ($row === null || ! isset($row['permission_deltas']) || $row['permission_deltas'] === null) {
             return [[], []];
