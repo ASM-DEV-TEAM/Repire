@@ -28,6 +28,22 @@ final class SubscriptionService
         return strtotime((string) $sub['expires_at']) < time();
     }
 
+    public function isGracePeriod(?int $tenantId = null): bool
+    {
+        $sub = $this->activeSubscription($tenantId);
+        if ($sub === null || empty($sub['expires_at'])) {
+            return false;
+        }
+        $expiredAt = strtotime((string) $sub['expires_at']);
+        $graceEnd = $expiredAt + (7 * 86400);
+        return $expiredAt < time() && time() <= $graceEnd;
+    }
+
+    public function isReadOnly(?int $tenantId = null): bool
+    {
+        return $this->isExpired($tenantId) && ! $this->isGracePeriod($tenantId);
+    }
+
     public function branchLimit(?int $tenantId = null): int
     {
         $sub = $this->activeSubscription($tenantId);

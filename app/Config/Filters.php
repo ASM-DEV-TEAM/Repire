@@ -42,6 +42,7 @@ class Filters extends BaseFilters
         'branch'        => BranchContextFilter::class,
         'platform'      => PlatformFilter::class,
         'can'           => PermissionFilter::class,
+        'subscription'  => \App\Filters\SubscriptionFilter::class,
     ];
 
     /**
@@ -99,7 +100,8 @@ class Filters extends BaseFilters
      * @var array<string, array<string, list<string>>>
      */
     public array $filters = [
-        'tenant'   => ['before' => ['app/*']],
-        'platform' => ['before' => ['platform/*']],
+        'tenant'        => ['before' => ['app/*']],
+        'platform'      => ['before' => ['platform/*']],
+        'subscription'  => ['before' => ['app/*']],
     ];
 }
