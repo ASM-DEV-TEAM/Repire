@@ -42,21 +42,23 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
 
         Services::context()->setContext(null, $tenantA, $branchA);
 
+        $personA = $this->createPerson($tenantA, 'Alice', 'Alpha');
         $customers = new CustomerModel();
         $idA       = $customers->insert([
-            'full_name' => 'Alice Alpha',
-            'phone'     => '0800000001',
+            'person_id' => $personA,
+            'code'      => 'C-A1',
         ]);
 
         $this->assertIsInt($idA);
         $rowA = $customers->find($idA);
         $this->assertSame($tenantA, $rowA['tenant_id']);
-        $this->assertSame('Alice Alpha', $rowA['full_name']);
+        $this->assertSame($personA, (int) $rowA['person_id']);
 
         try {
+            $personBForeign = $this->createPerson($tenantB, 'Injected', 'B');
             $customers->insert([
                 'tenant_id' => $tenantB,
-                'full_name' => 'Injected B',
+                'person_id' => $personBForeign,
             ]);
             $this->fail('Expected tenant mismatch exception.');
         } catch (TenantContextException $e) {
@@ -64,32 +66,30 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
         }
 
         Services::context()->setContext(null, $tenantB, $branchB);
+        $personB = $this->createPerson($tenantB, 'Bob', 'Beta');
         $idB = (new CustomerModel())->insert([
-            'full_name' => 'Bob Beta',
-            'phone'     => '0800000002',
+            'person_id' => $personB,
+            'code'      => 'C-B1',
         ]);
 
         Services::context()->setContext(null, $tenantA, $branchA);
         $visible = (new CustomerModel())->findAll();
         $this->assertCount(1, $visible);
-        $this->assertSame('Alice Alpha', $visible[0]['full_name']);
+        $this->assertSame($personA, (int) $visible[0]['person_id']);
 
-        // Cross-tenant update/delete by ID must be no-ops.
         $model = new CustomerModel();
-        $model->update($idB, ['full_name' => 'Hacked']);
+        $model->update($idB, ['code' => 'HACK']);
         $model->delete($idB);
 
         $rawB = $this->db->table('customers')->where('id', $idB)->get()->getRowArray();
-        $this->assertSame('Bob Beta', $rawB['full_name']);
+        $this->assertSame('C-B1', $rawB['code']);
         $this->assertSame($tenantB, (int) $rawB['tenant_id']);
 
-        // ForTenant clone enables explicit platform/support scoping.
-        $this->assertSame('Bob Beta', (new CustomerModel())->forTenant($tenantB)->find($idB)['full_name']);
+        $this->assertSame('C-B1', (new CustomerModel())->forTenant($tenantB)->find($idB)['code']);
 
-        // Scope fields cannot be changed through update().
-        $model->update($idA, ['full_name' => 'Alice Updated', 'tenant_id' => $tenantB]);
+        $model->update($idA, ['code' => 'C-A1X', 'tenant_id' => $tenantB]);
         $rawA = $this->db->table('customers')->where('id', $idA)->get()->getRowArray();
-        $this->assertSame('Alice Updated', $rawA['full_name']);
+        $this->assertSame('C-A1X', $rawA['code']);
         $this->assertSame($tenantA, (int) $rawA['tenant_id']);
     }
 
@@ -105,10 +105,11 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
         [$tenantB]            = $this->seedTenant('beta', 'BETA');
         Services::context()->setContext(null, $tenantA, $branchA);
 
+        $personB = $this->createPerson($tenantB, 'Wrong', 'Tenant');
         $this->expectException(TenantContextException::class);
         (new CustomerModel())->insert([
             'tenant_id' => $tenantB,
-            'full_name' => 'Wrong Tenant',
+            'person_id' => $personB,
         ]);
     }
 
@@ -151,7 +152,6 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
         $otherBranch = (new EmployeeBranchModel())->forBranch($branchA1)->find($row1);
         $this->assertSame($row1, (int) $otherBranch['id']);
 
-        // Cross-branch update/delete cannot touch another branch's row.
         $model = new EmployeeBranchModel();
         $model->update($row1, ['permission_deltas' => ['-everything']]);
         $model->delete($row1);
@@ -159,7 +159,6 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
         $unchanged = $this->db->table('employee_branches')->where('id', $row1)->get()->getRowArray();
         $this->assertSame('["+pos.sale.return"]', $unchanged['permission_deltas']);
 
-        // Branch and tenant scope fields are stripped from updates.
         $model->update($row2, ['permission_deltas' => ['+pos.sale.void'], 'branch_id' => $branchA1]);
         $updated = $this->db->table('employee_branches')->where('id', $row2)->get()->getRowArray();
         $this->assertSame('["+pos.sale.void"]', $updated['permission_deltas']);
@@ -245,14 +244,24 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
     {
         $now = date('Y-m-d H:i:s');
 
+        $this->db->table('people')->insert([
+            'tenant_id'  => $tenantId,
+            'first_name' => 'Staff',
+            'last_name'  => 'User',
+            'email'      => strtolower($email),
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $personId = (int) $this->db->insertID();
+
         $this->db->table('users')->insert([
             'tenant_id'       => $tenantId,
+            'person_id'       => $personId,
             'email'           => strtolower($email),
             'password_hash'   => password_hash('Secret123!', PASSWORD_DEFAULT),
             'full_name'       => 'Staff User',
             'group_role'      => 'cashier',
             'is_root'         => 0,
-            'is_tenant_owner' => 0,
             'status'          => 'active',
             'created_at'      => $now,
             'updated_at'      => $now,
@@ -261,18 +270,32 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
         $userId = (int) $this->db->insertID();
 
         $this->db->table('employees')->insert([
-            'tenant_id'            => $tenantId,
-            'user_id'              => $userId,
-            'group_role'           => 'cashier',
-            'status'               => 'active',
-            'must_change_password' => 0,
-            'created_at'           => $now,
-            'updated_at'           => $now,
+            'tenant_id'   => $tenantId,
+            'person_id'   => $personId,
+            'user_id'     => $userId,
+            'group_role'  => 'cashier',
+            'status'      => 'active',
+            'created_at'  => $now,
+            'updated_at'  => $now,
         ]);
 
         $employeeId = (int) $this->db->insertID();
         $this->employeeIds[$userId] = $employeeId;
 
         return $userId;
+    }
+
+    private function createPerson(int $tenantId, string $firstName, string $lastName): int
+    {
+        $now = date('Y-m-d H:i:s');
+        $this->db->table('people')->insert([
+            'tenant_id'  => $tenantId,
+            'first_name' => $firstName,
+            'last_name'  => $lastName,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+
+        return (int) $this->db->insertID();
     }
 }

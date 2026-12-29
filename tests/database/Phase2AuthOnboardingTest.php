@@ -5,12 +5,8 @@ declare(strict_types=1);
 use App\Models\BranchModel;
 use App\Models\TenantModel;
 use App\Models\UserModel;
-use App\Services\AuthService;
-use App\Services\ContextService;
 use App\Services\PermissionCompiler;
 use App\Services\PlatformBootstrapService;
-use App\Services\EmployeeOnboardingService;
-use App\Services\TenantRegistrationService;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use Config\Services;
@@ -47,10 +43,10 @@ final class Phase2AuthOnboardingTest extends CIUnitTestCase
     public function testTenantRegistrationCreatesAllDefaults(): void
     {
         $result = Services::tenantRegistration()->register([
-            'shop_name'    => 'Alpha Shop',
-            'owner_name'   => 'Alice Owner',
-            'email'        => 'alice@alpha.test',
-            'password'     => 'Secret123!',
+            'shop_name'        => 'Alpha Shop',
+            'owner_name'       => 'Alice Owner',
+            'email'            => 'alice@alpha.test',
+            'password'         => 'Secret123!',
             'password_confirm' => 'Secret123!',
         ]);
 
@@ -58,14 +54,20 @@ final class Phase2AuthOnboardingTest extends CIUnitTestCase
         $this->assertNotEmpty($result['branch']);
         $this->assertNotEmpty($result['user']);
         $this->assertNotEmpty($result['account']);
+        $this->assertNotEmpty($result['person']);
+        $this->assertNotEmpty($result['employee']);
 
         $tenantId = (int) $result['tenant']['id'];
         $branchId = (int) $result['branch']['id'];
-        $userId   = (int) $result['user']['id'];
 
         $this->assertSame('owner', $result['user']['group_role']);
-        $this->assertSame(1, (int) $result['user']['is_tenant_owner']);
+        $this->assertSame('owner', $result['employee']['group_role']);
+        $this->assertSame((int) $result['person']['id'], (int) $result['user']['person_id']);
+        $this->assertSame((int) $result['person']['id'], (int) $result['employee']['person_id']);
+        $this->assertSame((int) $result['user']['id'], (int) $result['employee']['user_id']);
         $this->assertSame('CASH', $result['account']['code']);
+        $this->assertSame('Alice', $result['person']['first_name']);
+        $this->assertSame('Owner', $result['person']['last_name']);
 
         $auth = Services::auth();
         $auth->loginUser($result['user']);
@@ -122,6 +124,9 @@ final class Phase2AuthOnboardingTest extends CIUnitTestCase
 
         $this->assertSame('technician', $result['user']['group_role']);
         $this->assertSame('Tech One', $result['user']['full_name']);
+        $this->assertSame('Tech', $result['person']['first_name']);
+        $this->assertSame('One', $result['person']['last_name']);
+        $this->assertSame((int) $result['person']['id'], (int) $result['employee']['person_id']);
     }
 
     public function testBranchDeltaMinusOverridesPlus(): void
@@ -170,21 +175,37 @@ final class Phase2AuthOnboardingTest extends CIUnitTestCase
     private function createOwner(int $tenantId): int
     {
         $now = date('Y-m-d H:i:s');
-        (new UserModel())->insert([
+        $this->db->table('people')->insert([
+            'tenant_id' => $tenantId,
+            'first_name' => 'Owner',
+            'last_name' => '',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
+        $personId = (int) $this->db->insertID();
+        $this->db->table('users')->insert([
             'tenant_id'       => $tenantId,
+            'person_id'       => $personId,
             'email'           => 'owner-' . uniqid() . '@test.com',
             'password_hash'   => password_hash('Secret123!', PASSWORD_DEFAULT),
             'full_name'       => 'Owner',
             'group_role'      => 'owner',
             'is_root'         => 0,
-            'is_tenant_owner' => 1,
             'status'          => 'active',
             'created_at'      => $now,
             'updated_at'      => $now,
         ]);
+        $userId = (int) $this->db->insertID();
+        $this->db->table('employees')->insert([
+            'tenant_id' => $tenantId,
+            'person_id' => $personId,
+            'user_id' => $userId,
+            'group_role' => 'owner',
+            'status' => 'active',
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
 
-        $row = (new UserModel())->where('tenant_id', $tenantId)->where('group_role', 'owner')->first();
-
-        return (int) $row['id'];
+        return $userId;
     }
 }

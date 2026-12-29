@@ -54,11 +54,10 @@ class AuthPermissionsCommand extends BaseCommand
         foreach ($roles as $slug => $definition) {
             $patterns = $definition['permissions'] ?? [];
             $baseUser = [
-                'id'                 => 0,
-                'tenant_id'          => ($definition['scope'] ?? '') === 'platform' ? null : 1,
-                'group_role'         => $slug,
-                'is_root'            => $slug === 'super_admin' ? 1 : 0,
-                'is_tenant_owner'    => $slug === 'owner' ? 1 : 0,
+                'id'         => 0,
+                'tenant_id'  => ($definition['scope'] ?? '') === 'platform' ? null : 1,
+                'group_role' => $slug,
+                'is_root'    => $slug === 'super_admin' ? 1 : 0,
             ];
 
             $effective = $compiler->compileForBranch(

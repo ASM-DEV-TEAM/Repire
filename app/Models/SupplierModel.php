@@ -13,18 +13,15 @@ final class SupplierModel extends BaseTenantModel
     protected $useSoftDeletes   = false;
     protected $allowedFields    = [
         'tenant_id',
+        'person_id',
         'company_name',
-        'contact_name',
-        'phone',
-        'email',
-        'tax_id',
-        'address',
         'is_active',
     ];
 
     protected array $casts = [
         'id'        => 'integer',
         'tenant_id' => 'integer',
+        'person_id' => 'integer',
         'is_active' => 'boolean',
     ];
 }

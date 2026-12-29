@@ -48,9 +48,7 @@ final class PermissionCompiler
         $plusPatterns = [];
         $minusPatterns = [];
 
-        $isOwner = ! $isPlatform && (
-            $role === 'owner' || (bool) $this->field($user, 'is_tenant_owner', false)
-        );
+        $isOwner = ! $isPlatform && $role === 'owner';
 
         if (! $isPlatform && ! $isOwner && $branchId !== null && $tenantIdInt !== null) {
             [$plusPatterns, $minusPatterns] = $this->deltasForBranch(

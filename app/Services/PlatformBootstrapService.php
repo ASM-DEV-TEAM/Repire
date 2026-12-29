@@ -65,17 +65,17 @@ final class PlatformBootstrapService
 
         try {
             $userId = (new UserModel())->insert([
-                'tenant_id'           => null,
-                'email'               => $email,
-                'password_hash'       => password_hash($password, PASSWORD_DEFAULT),
-                'full_name'           => $fullName,
-                'phone'               => null,
-                'group_role'          => 'super_admin',
-                'is_root'             => 1,
-                'is_tenant_owner'     => 0,
-                'must_change_password'=> 0,
-                'status'              => 'active',
-                'permissions_version' => 1,
+                'tenant_id'            => null,
+                'person_id'            => null,
+                'email'                => $email,
+                'password_hash'        => password_hash($password, PASSWORD_DEFAULT),
+                'full_name'            => $fullName,
+                'phone'                => null,
+                'group_role'           => 'super_admin',
+                'is_root'              => 1,
+                'must_change_password' => 0,
+                'status'               => 'active',
+                'permissions_version'  => 1,
             ]);
 
             if (! is_int($userId) || $userId <= 0) {

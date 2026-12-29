@@ -13,19 +13,15 @@ final class CustomerModel extends BaseTenantModel
     protected $useSoftDeletes   = false;
     protected $allowedFields    = [
         'tenant_id',
+        'person_id',
         'code',
-        'full_name',
-        'phone',
-        'email',
-        'tax_id',
-        'address',
-        'notes',
         'is_walk_in',
     ];
 
     protected array $casts = [
         'id'         => 'integer',
         'tenant_id'  => 'integer',
+        'person_id'  => 'integer',
         'is_walk_in' => 'boolean',
     ];
 }

@@ -15,9 +15,13 @@
                 <?= csrf_field() ?>
                 <div class="card-body">
                     <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label" for="customer-full-name"><?= esc(lang('Customers.fields.name')) ?> <span class="text-danger">*</span></label>
-                            <input id="customer-full-name" type="text" name="full_name" class="form-control" value="<?= esc((string) old('full_name', (string) ($customer['full_name'] ?? '')), 'attr') ?>" maxlength="150" required>
+                        <div class="col-md-3">
+                            <label class="form-label" for="customer-first-name">First name <span class="text-danger">*</span></label>
+                            <input id="customer-first-name" type="text" name="first_name" class="form-control" value="<?= esc((string) old('first_name', (string) ($customer['first_name'] ?? '')), 'attr') ?>" maxlength="100" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="customer-last-name">Last name</label>
+                            <input id="customer-last-name" type="text" name="last_name" class="form-control" value="<?= esc((string) old('last_name', (string) ($customer['last_name'] ?? '')), 'attr') ?>" maxlength="100">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="customer-phone"><?= esc(lang('Customers.fields.phone')) ?></label>

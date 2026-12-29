@@ -6,13 +6,14 @@ namespace App\Services;
 
 use App\Exceptions\DomainException;
 use App\Models\BranchModel;
+use App\Models\EmployeeBranchModel;
 use App\Models\EmployeeInviteModel;
-
+use App\Models\EmployeeModel;
+use App\Models\PersonModel;
 use App\Models\UserModel;
 use CodeIgniter\I18n\Time;
 use Config\Auth;
 use Config\Database;
-use Config\Services;
 use Throwable;
 
 final class EmployeeOnboardingService
@@ -42,11 +43,8 @@ final class EmployeeOnboardingService
             throw new DomainException('A valid email address is required.');
         }
 
-        if ($email !== null) {
-            $users = new UserModel();
-            if ($users->findByEmail($email) !== null) {
-                throw new DomainException('That email address is already registered.');
-            }
+        if ($email !== null && (new UserModel())->findByEmail($email) !== null) {
+            throw new DomainException('That email address is already registered.');
         }
 
         $assignments = $this->normalizeAssignments($tenantId, $input['branch_assignments'] ?? []);
@@ -61,13 +59,13 @@ final class EmployeeOnboardingService
 
         try {
             $inviteId = (new EmployeeInviteModel())->forTenant($tenantId)->insert([
-                'tenant_id'              => $tenantId,
-                'invited_by_user_id'     => $invitedByUserId,
-                'email'                  => $email,
-                'group_role'             => $role,
-                'branch_assignments_json'=> $assignments,
-                'token_hash'             => $hash,
-                'expires_at'             => $expiresAt,
+                'tenant_id'               => $tenantId,
+                'invited_by_user_id'      => $invitedByUserId,
+                'email'                   => $email,
+                'group_role'              => $role,
+                'branch_assignments_json' => $assignments,
+                'token_hash'              => $hash,
+                'expires_at'              => $expiresAt,
             ]);
 
             if (! is_int($inviteId) || $inviteId <= 0) {
@@ -77,21 +75,19 @@ final class EmployeeOnboardingService
             $db->transComplete();
         } catch (Throwable $e) {
             $db->transRollback();
-
             if ($e instanceof DomainException) {
                 throw $e;
             }
-
             throw new DomainException('Unable to create staff invitation.');
         }
 
         $invite = (new EmployeeInviteModel())->forTenant($tenantId)->find($inviteId);
 
         return [
-            'invite'      => is_array($invite) ? $invite : [],
-            'token'       => $token,
-            'url'         => site_url('invite/' . $token),
-            'expires_at'  => $expiresAt,
+            'invite'     => is_array($invite) ? $invite : [],
+            'token'      => $token,
+            'url'        => site_url('invite/' . $token),
+            'expires_at' => $expiresAt,
         ];
     }
 
@@ -191,55 +187,47 @@ final class EmployeeOnboardingService
 
         try {
             $groupRole = config(Auth::class)->normalizeGroupRole((string) $invite['group_role']);
+            [$firstName, $lastName] = $this->splitName($this->localPart($email));
+
+            $personId = (new PersonModel())->forTenant($tenantId)->insert([
+                'first_name' => $firstName,
+                'last_name'  => $lastName,
+                'phone'      => null,
+                'email'      => $email,
+            ]);
+            if (! is_int($personId) || $personId <= 0) {
+                throw new DomainException('Unable to create staff profile.');
+            }
 
             $userId = (new UserModel())->insert([
-                'tenant_id'           => $tenantId,
-                'email'               => $email,
-                'password_hash'       => password_hash($password, PASSWORD_DEFAULT),
-                'full_name'           => $this->localPart($email),
-                'phone'               => null,
-                'group_role'          => $groupRole,
-                'is_root'             => 0,
-                'is_tenant_owner'     => 0,
-                'must_change_password'=> 0,
-                'status'              => 'active',
-                'permissions_version' => 1,
+                'tenant_id'            => $tenantId,
+                'person_id'            => $personId,
+                'email'                => $email,
+                'password_hash'        => password_hash($password, PASSWORD_DEFAULT),
+                'full_name'            => trim($firstName . ' ' . $lastName),
+                'phone'                => null,
+                'group_role'           => $groupRole,
+                'is_root'              => 0,
+                'must_change_password' => 0,
+                'status'               => 'active',
+                'permissions_version'  => 1,
             ]);
 
             if (! is_int($userId) || $userId <= 0) {
                 throw new DomainException('Unable to create staff account.');
             }
 
-            $employeeId = (new \App\Models\EmployeeModel())->forTenant($tenantId)->insert([
-                'tenant_id'            => $tenantId,
-                'user_id'              => $userId,
-                'group_role'           => $groupRole,
-                'status'               => 'active',
-                'must_change_password' => 0,
+            $employeeId = (new EmployeeModel())->forTenant($tenantId)->insert([
+                'person_id'  => $personId,
+                'user_id'    => $userId,
+                'group_role' => $groupRole,
+                'status'     => 'active',
             ]);
             if (! is_int($employeeId) || $employeeId <= 0) {
                 throw new DomainException('Unable to create employee record.');
             }
 
-            foreach ($assignments as $assignment) {
-                $branchId = (int) ($assignment['branch_id'] ?? 0);
-                if ($branchId <= 0) {
-                    continue;
-                }
-
-                $deltas = $this->sanitizeDeltas(
-                    config(Auth::class)->tenantPermissions(),
-                    $assignment['permission_deltas'] ?? ($assignment['deltas'] ?? [])
-                );
-
-                (new \App\Models\EmployeeBranchModel())
-                    ->forTenant($tenantId)
-                    ->forBranch($branchId)
-                    ->insert([
-                        'employee_id'       => $employeeId,
-                        'permission_deltas' => $deltas === [] ? null : $deltas,
-                    ]);
-            }
+            $this->insertAssignments($tenantId, $employeeId, $assignments);
 
             (new EmployeeInviteModel())->forTenant($tenantId)->update((int) $invite['id'], [
                 'accepted_user_id' => $userId,
@@ -249,24 +237,22 @@ final class EmployeeOnboardingService
             $db->transComplete();
         } catch (Throwable $e) {
             $db->transRollback();
-
             if ($e instanceof DomainException) {
                 throw $e;
             }
-
             throw new DomainException('Unable to accept invitation.');
         }
 
         $user = (new UserModel())->find($userId);
 
         return [
-            'user'             => is_array($user) ? $user : [],
+            'user'              => is_array($user) ? $user : [],
             'branch_assignments'=> $assignments,
         ];
     }
 
     /**
-     * @return array{user: array<string,mixed>}
+     * @return array{user: array<string,mixed>, person: array<string,mixed>, employee: array<string,mixed>}
      */
     public function createStaff(int $tenantId, int $actorUserId, array $input): array
     {
@@ -283,11 +269,17 @@ final class EmployeeOnboardingService
             throw new DomainException('Password must be at least 8 characters.');
         }
 
-        $fullName = trim((string) ($input['full_name'] ?? ''));
-        if ($fullName === '') {
-            $fullName = $this->localPart($email);
-        } elseif (strlen($fullName) > 150) {
-            throw new DomainException('Name must be 150 characters or fewer.');
+        $firstName = trim((string) ($input['first_name'] ?? ''));
+        $lastName  = trim((string) ($input['last_name'] ?? ''));
+        $fullName  = trim((string) ($input['full_name'] ?? ''));
+        if ($firstName === '' && $fullName !== '') {
+            [$firstName, $lastName] = $this->splitName($fullName);
+        }
+        if ($firstName === '') {
+            [$firstName, $lastName] = $this->splitName($this->localPart($email));
+        }
+        if (strlen($firstName) > 100 || strlen($lastName) > 100) {
+            throw new DomainException('Name must be 100 characters or fewer per field.');
         }
 
         $auth = config(Auth::class);
@@ -298,8 +290,7 @@ final class EmployeeOnboardingService
 
         $mustChange = ! empty($input['must_change_password']);
 
-        $users = new UserModel();
-        if ($users->findByEmail($email) !== null) {
+        if ((new UserModel())->findByEmail($email) !== null) {
             throw new DomainException('That email address is already registered.');
         }
 
@@ -309,70 +300,63 @@ final class EmployeeOnboardingService
         $db->transException(true)->transStart();
 
         try {
-            $userId = (new UserModel())->insert([
-                'tenant_id'           => $tenantId,
-                'email'               => $email,
-                'password_hash'       => password_hash($password, PASSWORD_DEFAULT),
-                'full_name'           => $fullName,
-                'phone'               => null,
-                'group_role'          => $role,
-                'is_root'             => 0,
-                'is_tenant_owner'     => 0,
-                'must_change_password'=> $mustChange ? 1 : 0,
-                'status'              => 'active',
-                'permissions_version' => 1,
+            $personId = (new PersonModel())->forTenant($tenantId)->insert([
+                'first_name' => $firstName,
+                'last_name'  => $lastName,
+                'phone'      => null,
+                'email'      => $email,
             ]);
+            if (! is_int($personId) || $personId <= 0) {
+                throw new DomainException('Unable to create staff profile.');
+            }
 
+            $userId = (new UserModel())->insert([
+                'tenant_id'            => $tenantId,
+                'person_id'            => $personId,
+                'email'                => $email,
+                'password_hash'        => password_hash($password, PASSWORD_DEFAULT),
+                'full_name'            => trim($firstName . ' ' . $lastName),
+                'phone'                => null,
+                'group_role'           => $role,
+                'is_root'              => 0,
+                'must_change_password' => $mustChange ? 1 : 0,
+                'status'               => 'active',
+                'permissions_version'  => 1,
+            ]);
             if (! is_int($userId) || $userId <= 0) {
                 throw new DomainException('Unable to create staff member.');
             }
 
-            // Phase 3.7.2 dual-write: also create employee row.
-            $employeeId = (new \App\Models\EmployeeModel())->forTenant($tenantId)->insert([
-                'tenant_id'            => $tenantId,
-                'user_id'              => $userId,
-                'group_role'           => $role,
-                'status'               => 'active',
-                'must_change_password' => $mustChange ? 1 : 0,
+            $employeeId = (new EmployeeModel())->forTenant($tenantId)->insert([
+                'person_id'  => $personId,
+                'user_id'    => $userId,
+                'group_role' => $role,
+                'status'     => 'active',
             ]);
             if (! is_int($employeeId) || $employeeId <= 0) {
                 throw new DomainException('Unable to create employee record.');
             }
 
-            foreach ($assignments as $assignment) {
-                $branchId = (int) ($assignment['branch_id'] ?? 0);
-                if ($branchId <= 0) {
-                    continue;
-                }
-
-                $deltas = $this->sanitizeDeltas(
-                    config(Auth::class)->tenantPermissions(),
-                    $assignment['permission_deltas'] ?? ($assignment['deltas'] ?? [])
-                );
-
-                (new \App\Models\EmployeeBranchModel())
-                    ->forTenant($tenantId)
-                    ->forBranch($branchId)
-                    ->insert([
-                        'employee_id'       => $employeeId,
-                        'permission_deltas' => $deltas === [] ? null : $deltas,
-                    ]);
-            }
+            $this->insertAssignments($tenantId, $employeeId, $assignments);
 
             $db->transComplete();
         } catch (Throwable $e) {
             $db->transRollback();
-
             if ($e instanceof DomainException) {
                 throw $e;
             }
-
             throw new DomainException('Unable to create staff member.');
         }
 
         $user = (new UserModel())->find($userId);
+        $person = (new PersonModel())->forTenant($tenantId)->find($personId);
+        $employee = (new EmployeeModel())->forTenant($tenantId)->find($employeeId);
 
-        return ['user' => is_array($user) ? $user : []];
+        return [
+            'user'     => is_array($user) ? $user : [],
+            'person'   => is_array($person) ? $person : [],
+            'employee' => is_array($employee) ? $employee : [],
+        ];
     }
 
     /**
@@ -384,14 +368,20 @@ final class EmployeeOnboardingService
 
         $rows = Database::connect()
             ->table('employees')
-            ->select('employees.*, users.email, users.full_name, users.phone, users.status as user_status')
+            ->select('employees.*, users.email, users.status as user_status, users.must_change_password, people.first_name, people.last_name, people.phone, people.email as contact_email')
             ->join('users', 'users.id = employees.user_id', 'left')
+            ->join('people', 'people.id = employees.person_id', 'left')
             ->where('employees.tenant_id', $tenantId)
             ->orderBy('employees.created_at', 'DESC')
             ->get()
             ->getResultArray();
 
-        return is_array($rows) ? $rows : [];
+        $rows = is_array($rows) ? $rows : [];
+        foreach ($rows as $i => $row) {
+            $rows[$i]['full_name'] = PersonModel::displayName($row);
+        }
+
+        return $rows;
     }
 
     /**
@@ -437,7 +427,6 @@ final class EmployeeOnboardingService
                 $branchId = (int) $value['branch_id'];
                 $deltas = $value['permission_deltas'] ?? ($value['deltas'] ?? []);
             } else {
-                // Support associative maps: branch_id => deltas (array or string).
                 if (is_numeric($key)) {
                     $branchId = (int) $key;
                     $deltas = $value;
@@ -508,7 +497,6 @@ final class EmployeeOnboardingService
                 continue;
             }
 
-            // Allow module shorthand (e.g. "-settings") by expanding to "settings.*".
             if (! str_contains($token, '.') && ! str_contains($token, '*')) {
                 $expanded = $token . '.*';
                 foreach ($catalog as $ability) {
@@ -546,6 +534,32 @@ final class EmployeeOnboardingService
     }
 
     /**
+     * @param list<array<string,mixed>> $assignments
+     */
+    private function insertAssignments(int $tenantId, int $employeeId, array $assignments): void
+    {
+        foreach ($assignments as $assignment) {
+            $branchId = (int) ($assignment['branch_id'] ?? 0);
+            if ($branchId <= 0) {
+                continue;
+            }
+
+            $deltas = $this->sanitizeDeltas(
+                config(Auth::class)->tenantPermissions(),
+                $assignment['permission_deltas'] ?? ($assignment['deltas'] ?? [])
+            );
+
+            (new EmployeeBranchModel())
+                ->forTenant($tenantId)
+                ->forBranch($branchId)
+                ->insert([
+                    'employee_id'       => $employeeId,
+                    'permission_deltas' => $deltas === [] ? null : $deltas,
+                ]);
+        }
+    }
+
+    /**
      * @return list<array<string,mixed>>
      */
     private function decodeAssignments(mixed $raw): array
@@ -571,6 +585,17 @@ final class EmployeeOnboardingService
         $local = trim(str_replace(['.', '_', '-', '+'], ' ', $local));
 
         return $local !== '' ? ucwords($local) : 'Staff Member';
+    }
+
+    /**
+     * @return array{0:string,1:string}
+     */
+    private function splitName(string $name): array
+    {
+        $parts = preg_split('/\s+/', trim($name), 2) ?: [];
+        $first = trim((string) ($parts[0] ?? ''));
+        $last  = trim((string) ($parts[1] ?? ''));
+        return [$first, $last];
     }
 
     private function assertTenant(int $tenantId): void

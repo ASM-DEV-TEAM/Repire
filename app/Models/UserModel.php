@@ -11,7 +11,7 @@ use CodeIgniter\Model;
  *
  * Platform users have tenant_id = NULL, so this model intentionally performs
  * unscoped auth lookups by globally unique email. Tenant-scoped queries MUST
- * always bind tenant_id explicitly (see AuthService / onboarding services).
+ * always bind tenant_id explicitly.
  */
 final class UserModel extends Model
 {
@@ -23,13 +23,13 @@ final class UserModel extends Model
     protected $protectFields    = true;
     protected $allowedFields    = [
         'tenant_id',
+        'person_id',
         'email',
         'password_hash',
         'full_name',
         'phone',
         'group_role',
         'is_root',
-        'is_tenant_owner',
         'must_change_password',
         'status',
         'permissions_version',
@@ -43,8 +43,8 @@ final class UserModel extends Model
     protected array $casts = [
         'id'                   => 'integer',
         'tenant_id'            => '?integer',
+        'person_id'            => '?integer',
         'is_root'              => 'boolean',
-        'is_tenant_owner'      => 'boolean',
         'must_change_password' => 'boolean',
         'permissions_version'  => 'integer',
     ];

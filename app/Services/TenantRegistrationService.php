@@ -7,7 +7,8 @@ namespace App\Services;
 use App\Exceptions\DomainException;
 use App\Models\AccountModel;
 use App\Models\BranchModel;
-use App\Models\CustomerModel;
+use App\Models\EmployeeModel;
+use App\Models\PersonModel;
 use App\Models\TenantModel;
 use App\Models\UserModel;
 use CodeIgniter\Database\BaseConnection;
@@ -25,13 +26,22 @@ final class TenantRegistrationService
      *     tenant: array<string, mixed>,
      *     branch: array<string, mixed>,
      *     user: array<string, mixed>,
-     *     account: array<string, mixed>
+     *     account: array<string, mixed>,
+     *     person: array<string, mixed>,
+     *     employee: array<string, mixed>
      * }
      */
     public function register(array $input): array
     {
         $shopName  = trim((string) ($input['shop_name'] ?? $input['name'] ?? ''));
+        $firstName = trim((string) ($input['first_name'] ?? ''));
+        $lastName  = trim((string) ($input['last_name'] ?? ''));
         $ownerName = trim((string) ($input['owner_name'] ?? $input['full_name'] ?? ''));
+
+        if ($firstName === '' && $ownerName !== '') {
+            [$firstName, $lastName] = $this->splitName($ownerName);
+        }
+
         $email     = AuthService::normalizeEmail((string) ($input['email'] ?? ''));
         $password  = (string) ($input['password'] ?? '');
         $confirm   = array_key_exists('password_confirm', $input)
@@ -45,8 +55,8 @@ final class TenantRegistrationService
             throw new DomainException('Shop name must be between 2 and 150 characters.');
         }
 
-        if ($ownerName === '' || strlen($ownerName) > 150) {
-            throw new DomainException('Owner name is required and must be 150 characters or fewer.');
+        if ($firstName === '' || strlen($firstName) > 100 || strlen($lastName) > 100) {
+            throw new DomainException('Owner first name is required (last name optional, max 100 chars each).');
         }
 
         if (! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
@@ -119,22 +129,44 @@ final class TenantRegistrationService
                 throw new DomainException('Unable to create default cash drawer account.');
             }
 
+            $personId = (new PersonModel())->forTenant($tenantId)->insert([
+                'first_name' => $firstName,
+                'last_name'  => $lastName,
+                'phone'      => null,
+                'email'      => $email,
+            ]);
+
+            if (! is_int($personId) || $personId <= 0) {
+                throw new DomainException('Unable to create owner profile.');
+            }
+
             $userId = (new UserModel())->insert([
-                'tenant_id'           => $tenantId,
-                'email'               => $email,
-                'password_hash'       => password_hash($password, PASSWORD_DEFAULT),
-                'full_name'           => $ownerName,
-                'phone'               => null,
-                'group_role'          => 'owner',
-                'is_root'             => 0,
-                'is_tenant_owner'     => 1,
-                'must_change_password'=> 0,
-                'status'              => 'active',
-                'permissions_version' => 1,
+                'tenant_id'            => $tenantId,
+                'person_id'            => $personId,
+                'email'                => $email,
+                'password_hash'        => password_hash($password, PASSWORD_DEFAULT),
+                'full_name'            => trim($firstName . ' ' . $lastName),
+                'phone'                => null,
+                'group_role'           => 'owner',
+                'is_root'              => 0,
+                'must_change_password' => 0,
+                'status'               => 'active',
+                'permissions_version'  => 1,
             ]);
 
             if (! is_int($userId) || $userId <= 0) {
                 throw new DomainException('Unable to create owner account.');
+            }
+
+            $employeeId = (new EmployeeModel())->forTenant($tenantId)->insert([
+                'person_id'  => $personId,
+                'user_id'    => $userId,
+                'group_role' => 'owner',
+                'status'     => 'active',
+            ]);
+
+            if (! is_int($employeeId) || $employeeId <= 0) {
+                throw new DomainException('Unable to create owner employee record.');
             }
 
             $db->transComplete();
@@ -156,13 +188,29 @@ final class TenantRegistrationService
         $branch   = (new BranchModel())->forTenant($tenantId)->find($branchId);
         $account  = (new AccountModel())->forTenant($tenantId)->find($accountId);
         $user     = (new UserModel())->find($userId);
+        $person   = (new PersonModel())->forTenant($tenantId)->find($personId);
+        $employee = (new EmployeeModel())->forTenant($tenantId)->find($employeeId);
 
         return [
             'tenant'   => is_array($tenant) ? $tenant : [],
             'branch'   => is_array($branch) ? $branch : [],
             'user'     => is_array($user) ? $user : [],
             'account'  => is_array($account) ? $account : [],
+            'person'   => is_array($person) ? $person : [],
+            'employee' => is_array($employee) ? $employee : [],
         ];
+    }
+
+    /**
+     * @return array{0:string,1:string}
+     */
+    private function splitName(string $name): array
+    {
+        $parts = preg_split('/\s+/', trim($name), 2) ?: [];
+        $first = trim((string) ($parts[0] ?? ''));
+        $last  = trim((string) ($parts[1] ?? ''));
+
+        return [$first, $last];
     }
 
     private function resolveSlug(string $shopName, string $slugInput): string

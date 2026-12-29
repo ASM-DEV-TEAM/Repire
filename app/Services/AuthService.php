@@ -266,8 +266,8 @@ final class AuthService
      */
     private function resolvePermittedBranches(int $tenantId, array $user): array
     {
-        $role           = (string) ($user['group_role'] ?? '');
-        $isTenantOwner  = (bool) ($user['is_tenant_owner'] ?? false) || $role === 'owner';
+        $role          = (string) ($user['group_role'] ?? '');
+        $isTenantOwner = $role === 'owner';
 
         if ($isTenantOwner) {
             $rows = (new BranchModel())

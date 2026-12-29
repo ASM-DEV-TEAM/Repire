@@ -19,9 +19,13 @@
                             <label class="form-label" for="supplier-company-name"><?= esc(lang('Suppliers.fields.company_name')) ?> <span class="text-danger">*</span></label>
                             <input id="supplier-company-name" type="text" name="company_name" class="form-control" value="<?= esc((string) old('company_name', (string) ($supplier['company_name'] ?? '')), 'attr') ?>" maxlength="150" required>
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label" for="supplier-contact-name"><?= esc(lang('Suppliers.fields.contact_name')) ?></label>
-                            <input id="supplier-contact-name" type="text" name="contact_name" class="form-control" value="<?= esc((string) old('contact_name', (string) ($supplier['contact_name'] ?? '')), 'attr') ?>">
+                        <div class="col-md-3">
+                            <label class="form-label" for="supplier-first-name">Contact first name</label>
+                            <input id="supplier-first-name" type="text" name="first_name" class="form-control" value="<?= esc((string) old('first_name', (string) ($supplier['first_name'] ?? '')), 'attr') ?>" maxlength="100">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label" for="supplier-last-name">Contact last name</label>
+                            <input id="supplier-last-name" type="text" name="last_name" class="form-control" value="<?= esc((string) old('last_name', (string) ($supplier['last_name'] ?? '')), 'attr') ?>" maxlength="100">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label" for="supplier-phone"><?= esc(lang('Suppliers.fields.phone')) ?></label>

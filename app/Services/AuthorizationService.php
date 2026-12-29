@@ -43,7 +43,6 @@ final class AuthorizationService
             (string) $this->field($user, 'permissions_version', 1),
             (string) $this->field($user, 'group_role', ''),
             (string) $this->field($user, 'is_root', 0),
-            (string) $this->field($user, 'is_tenant_owner', 0),
         ]);
 
         $cached = $context->getCachedPermissions($cacheKey);

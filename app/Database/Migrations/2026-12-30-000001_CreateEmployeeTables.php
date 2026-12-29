@@ -7,8 +7,9 @@ namespace App\Database\Migrations;
 use CodeIgniter\Database\Migration;
 
 /**
- * Phase 3.7.1 — Separate tenant staff into `employees` + `employee_branches`.
- * Additive only: keeps `users` and `user_branches` intact for backward compat.
+ * Tenant staff membership: employees + employee_branches.
+ *
+ * Employee stores position/membership data; personal info lives in people.
  */
 final class CreateEmployeeTables extends Migration
 {
@@ -17,18 +18,20 @@ final class CreateEmployeeTables extends Migration
         $this->forge->addField([
             'id' => ['type' => 'INT', 'constraint' => 11, 'auto_increment' => true],
             'tenant_id' => ['type' => 'INT', 'constraint' => 11],
-            'user_id' => ['type' => 'INT', 'constraint' => 11],
+            'person_id' => ['type' => 'INT', 'constraint' => 11],
+            'user_id' => ['type' => 'INT', 'constraint' => 11, 'null' => true],
             'group_role' => ['type' => 'VARCHAR', 'constraint' => 32],
             'status' => ['type' => 'VARCHAR', 'constraint' => 32, 'default' => 'active'],
-            'must_change_password' => ['type' => 'TINYINT', 'constraint' => 1, 'default' => 0],
             'created_at' => ['type' => 'DATETIME', 'null' => true],
             'updated_at' => ['type' => 'DATETIME', 'null' => true],
         ]);
         $this->forge->addKey('id', true);
         $this->forge->addUniqueKey('user_id', 'uniq_employees_user');
+        $this->forge->addKey('person_id', false, false, 'idx_employees_person');
         $this->forge->addKey(['tenant_id', 'group_role'], false, false, 'idx_employees_tenant_role');
         $this->forge->addForeignKey('tenant_id', 'tenants', 'id', 'CASCADE', 'CASCADE');
-        $this->forge->addForeignKey('user_id', 'users', 'id', 'CASCADE', 'CASCADE');
+        $this->forge->addForeignKey('person_id', 'people', 'id', 'CASCADE', 'CASCADE');
+        $this->forge->addForeignKey('user_id', 'users', 'id', 'CASCADE', 'SET NULL');
         $this->forge->createTable('employees', true);
 
         $this->forge->addField([

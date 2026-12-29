@@ -39,23 +39,27 @@ $branches      = $branches ?? [];
                                         <td><span class="badge text-bg-light border"><?= esc((string) ($member['group_role'] ?? '')) ?></span></td>
                                         <td><span class="badge <?= esc($statusBadge, 'attr') ?>"><?= esc($status !== '' ? $status : 'unknown') ?></span></td>
                                         <td class="text-end">
-                                            <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
-                                                <a href="<?= esc(site_url('employee/' . $member['id'] . '/edit'), 'attr') ?>" class="btn btn-sm btn-outline-secondary">
-                                                    <i class="bi bi-pencil" aria-hidden="true"></i><span class="d-none d-lg-inline ms-1">Edit</span>
-                                                </a>
-                                                <form method="post" action="<?= esc(site_url('employee/' . $member['id'] . '/suspend'), 'attr') ?>" class="d-inline">
-                                                    <?= csrf_field() ?>
-                                                    <button type="submit" class="btn btn-sm btn-outline-warning">
-                                                        <i class="bi bi-pause-circle" aria-hidden="true"></i><span class="d-none d-lg-inline ms-1">Suspend</span>
-                                                    </button>
-                                                </form>
-                                                <form method="post" action="<?= esc(site_url('employee/' . $member['id'] . '/delete'), 'attr') ?>" class="d-inline" onsubmit="return confirm('Delete this staff member?');">
-                                                    <?= csrf_field() ?>
-                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
-                                                        <i class="bi bi-trash" aria-hidden="true"></i><span class="d-none d-lg-inline ms-1">Delete</span>
-                                                    </button>
-                                                </form>
-                                            </div>
+                                            <?php if (($member['group_role'] ?? '') === 'owner'): ?>
+                                                <span class="badge text-bg-primary">Owner</span>
+                                            <?php else: ?>
+                                                <div class="d-inline-flex flex-wrap gap-1 justify-content-end">
+                                                    <a href="<?= esc(site_url('employee/' . $member['id'] . '/edit'), 'attr') ?>" class="btn btn-sm btn-outline-secondary">
+                                                        <i class="bi bi-pencil" aria-hidden="true"></i><span class="d-none d-lg-inline ms-1">Edit</span>
+                                                    </a>
+                                                    <form method="post" action="<?= esc(site_url('employee/' . $member['id'] . '/suspend'), 'attr') ?>" class="d-inline">
+                                                        <?= csrf_field() ?>
+                                                        <button type="submit" class="btn btn-sm btn-outline-warning">
+                                                            <i class="bi bi-pause-circle" aria-hidden="true"></i><span class="d-none d-lg-inline ms-1">Suspend</span>
+                                                        </button>
+                                                    </form>
+                                                    <form method="post" action="<?= esc(site_url('employee/' . $member['id'] . '/delete'), 'attr') ?>" class="d-inline" onsubmit="return confirm('Delete this staff member?');">
+                                                        <?= csrf_field() ?>
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                            <i class="bi bi-trash" aria-hidden="true"></i><span class="d-none d-lg-inline ms-1">Delete</span>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>
@@ -77,9 +81,13 @@ $branches      = $branches ?? [];
                     <?= csrf_field() ?>
                     <div class="card-body">
                         <div class="row g-3">
-                            <div class="col-md-6">
-                                <label class="form-label" for="staff-full-name">Full name</label>
-                                <input id="staff-full-name" type="text" name="full_name" class="form-control" placeholder="Full name">
+                            <div class="col-md-3">
+                                <label class="form-label" for="staff-first-name">First name</label>
+                                <input id="staff-first-name" type="text" name="first_name" class="form-control" placeholder="First name" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label" for="staff-last-name">Last name</label>
+                                <input id="staff-last-name" type="text" name="last_name" class="form-control" placeholder="Last name">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label" for="staff-role">Role</label>

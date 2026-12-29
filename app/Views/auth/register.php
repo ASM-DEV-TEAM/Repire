@@ -19,12 +19,16 @@
             <input id="shop-slug" type="text" name="slug" value="<?= esc((string) old('slug'), 'attr') ?>" class="form-control" placeholder="auto">
         </div>
 
-        <div class="col-md-6">
-            <label class="form-label" for="owner-name">Owner Name</label>
+        <div class="col-md-3">
+            <label class="form-label" for="owner-first-name">First Name</label>
             <div class="input-group">
-                <input id="owner-name" type="text" name="owner_name" value="<?= esc((string) old('owner_name'), 'attr') ?>" class="form-control" placeholder="Full name" autocomplete="name" required>
+                <input id="owner-first-name" type="text" name="first_name" value="<?= esc((string) old('first_name'), 'attr') ?>" class="form-control" placeholder="First name" autocomplete="given-name" required>
                 <span class="input-group-text"><i class="bi bi-person" aria-hidden="true"></i></span>
             </div>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label" for="owner-last-name">Last Name</label>
+            <input id="owner-last-name" type="text" name="last_name" value="<?= esc((string) old('last_name'), 'attr') ?>" class="form-control" placeholder="Last name" autocomplete="family-name">
         </div>
         <div class="col-md-6">
             <label class="form-label" for="owner-email">Email</label>

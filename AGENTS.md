@@ -83,7 +83,7 @@ app/
 │   ├── Auth/                # Unauthenticated auth/onboarding (Auth, Registration, Invite)
 │   ├── Tenant/              # Tenant backoffice (Branches, Staff, Settings, People, Subscription)
 │   └── Platform/            # Platform console (Tenants, Plans)
-├── Models/                  # BaseTenantModel, BaseBranchModel, UserModel, TenantModel, BranchModel, CustomerModel, SupplierModel
+├── Models/                  # BaseTenantModel, BaseBranchModel, UserModel, PersonModel, TenantModel, BranchModel, EmployeeModel, CustomerModel, SupplierModel
 ├── Services/                # ContextService, AuthService, PermissionMatcher, PermissionCompiler, InviteService, SequenceService
 ├── Views/                   # layouts/adminlte.php, layouts/public.php, partials/*, auth/*, platform/*, tenant/*, people/*
 │
@@ -133,11 +133,14 @@ app/Modules/<Module>/
    - Has full platform access AND is the **ONLY** account permitted to create, edit, suspend, or delete other platform `admin` accounts (`platform.admin.*`).
 2. **Platform `admin`** (`users.tenant_id IS NULL`, `users.group_role = 'admin'`, `users.is_root = 0`):
    - Can inspect, support, onboard, activate, or suspend **all tenants** (`platform.tenant.*`), **EXCEPT** cannot manage `super_admin` or any other platform `admin` user.
-3. **Tenant `owner`** (`users.tenant_id = <id>`, `users.group_role = 'owner'`, `users.is_tenant_owner = 1`):
+3. **Tenant `owner`** (`users.tenant_id = <id>`, `users.group_role = 'owner'`):
    - Automatically assigned to the **first user who registers a new tenant**.
+   - Created as a tenant person + login user + employee record (`people` + `users` + `employees`) in one transaction.
    - Holds `['*']` across **all current and future branches within their `tenant_id` scope only**. Never has `platform.*` permissions.
+   - Treated as a protected owner employee (cannot be suspended/deleted/demoted through normal staff management flows).
 4. **Tenant Staff** (`manager`, `technician`, `receptionist`, `cashier`, etc.):
-   - Scoped to `users.tenant_id` and assigned to specific branches in `employee_branches` (DB/UI assignment) with optional `(+,-)` permission deltas.
+   - Scoped to `users.tenant_id` and represented as `people` + `users` (login) + `employees` (position/membership).
+   - Assigned to specific branches in `employee_branches` (DB/UI assignment) with optional `(+,-)` permission deltas.
 
 ### Mandatory Tenant & Branch Query Guardrails
 1. **Use Base Scoped Models**:
@@ -163,10 +166,11 @@ app/Modules/<Module>/
    - **Never store permission catalogs or role definitions in database tables.**
    - Permission code convention: **lowercase dot notation** (`module.action` or `module.resource.action`, e.g., `settings.view`, `repair.ticket.create`, `inventory.stock.consume`, `pos.sale.suspend`, `accounting.ledger.view`).
 3. **Single `group_role` + Per-Branch `(+,-)` Permission Deltas**:
-   - `users.group_role` holds the user's primary role slug (e.g., `'technician'`).
-   - `user_branches.permission_deltas` (`TEXT` JSON, `NULL` when unmodified) stores only per-branch exceptions using Unix `chmod`-style signed strings:
+   - `users.group_role` holds the user's primary role slug (e.g., `'technician'` / `'owner'`).
+   - `employee_branches.permission_deltas` (`TEXT` JSON, `NULL` when unmodified) stores only per-branch exceptions using Unix `chmod`-style signed strings:
      `["+pos.sale.create", "+accounting.payment.collect", "-repair.ticket.delete"]`
    - Precedence rule: **Minus (`-`) ALWAYS overrides Plus (`+`) and Base `group_role`**.
+   - Owner is identified by `group_role = 'owner'` (tenant scope) and receives implicit `*` permissions across all active branches; normal staff use explicit `employee_branches` assignments.
 4. **Wildcard & Wide-Case Logic (`can()` & Filters)**:
    - Supported patterns in `Config\Auth::$groupRoles`, `(+,-)` deltas, and `can()` queries:
      - `*` (all permissions in current scope)

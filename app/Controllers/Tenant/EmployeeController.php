@@ -5,20 +5,21 @@ declare(strict_types=1);
 namespace App\Controllers\Tenant;
 
 use App\Controllers\BaseController;
-
 use App\Exceptions\DomainException;
+use App\Models\EmployeeModel;
+use App\Models\PersonModel;
+use App\Models\UserModel;
 use Config\Services;
 
 class EmployeeController extends BaseController
 {
+    protected ?string $permissionPrefix = 'employee';
+
     public function index()
     {
         authorize('employee.view');
 
         $tenantId = Services::context()->requireTenantId();
-        if (! Services::subscription()->canAddStaff($tenantId)) {
-            return redirect()->to(site_url('employee'))->with('error', 'Staff limit reached for your plan.');
-        }
         $branches = (new \App\Models\BranchModel())
             ->forTenant($tenantId)
             ->where('is_active', 1)
@@ -30,12 +31,12 @@ class EmployeeController extends BaseController
         $invites = Services::staffOnboarding()->listInvites($tenantId);
 
         return view('employee/index', array_merge($this->adminContextData(), [
-            'pageTitle'         => 'Staff & Invites',
-            'pageSubtitle'      => 'Employee onboarding and per-branch permission deltas',
-            'branches'          => is_array($branches) ? $branches : [],
-            'employee'             => $staff,
-            'invites'           => $invites,
-            'employeeRoles'        => config(\Config\Auth::class)->employeeRoles(),
+            'pageTitle'    => 'Staff & Invites',
+            'pageSubtitle' => 'Employee onboarding and per-branch permission deltas',
+            'branches'     => is_array($branches) ? $branches : [],
+            'employee'     => $staff,
+            'invites'      => $invites,
+            'employeeRoles'=> config(\Config\Auth::class)->employeeRoles(),
         ]));
     }
 
@@ -46,18 +47,24 @@ class EmployeeController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $actorId  = Services::context()->requireUserId();
 
+        if (! Services::subscription()->canAddStaff($tenantId)) {
+            return redirect()->to(site_url('employee'))->with('error', 'Staff limit reached for your plan.');
+        }
+
         $branchAssignments = Services::staffOnboarding()->parseBranchAssignments(
             (array) $this->request->getPost('branch_ids'),
             (array) $this->request->getPost('deltas')
         );
 
         $payload = [
-            'full_name'           => (string) $this->request->getPost('full_name'),
-            'email'               => (string) $this->request->getPost('email'),
-            'password'            => (string) $this->request->getPost('password'),
-            'group_role'          => (string) $this->request->getPost('group_role'),
-            'must_change_password'=> $this->request->getPost('must_change_password') ? 1 : 0,
-            'branch_assignments'  => $branchAssignments,
+            'first_name'           => (string) $this->request->getPost('first_name'),
+            'last_name'            => (string) $this->request->getPost('last_name'),
+            'full_name'            => (string) $this->request->getPost('full_name'),
+            'email'                => (string) $this->request->getPost('email'),
+            'password'             => (string) $this->request->getPost('password'),
+            'group_role'           => (string) $this->request->getPost('group_role'),
+            'must_change_password' => $this->request->getPost('must_change_password') ? 1 : 0,
+            'branch_assignments'   => $branchAssignments,
         ];
 
         if (trim($payload['email']) === '' || trim($payload['password']) === '' || trim($payload['group_role']) === '') {
@@ -83,10 +90,11 @@ class EmployeeController extends BaseController
         authorize('employee.invite');
 
         $tenantId = Services::context()->requireTenantId();
+        $actorId  = Services::context()->requireUserId();
+
         if (! Services::subscription()->canAddStaff($tenantId)) {
             return redirect()->to(site_url('employee'))->with('error', 'Staff limit reached for your plan.');
         }
-        $actorId  = Services::context()->requireUserId();
 
         $branchAssignments = Services::staffOnboarding()->parseBranchAssignments(
             (array) $this->request->getPost('branch_ids'),
@@ -122,14 +130,15 @@ class EmployeeController extends BaseController
     {
         authorize('employee.update');
         $tenantId = Services::context()->requireTenantId();
-        $user = (new \App\Models\UserModel())->forTenant($tenantId)->find($id);
-        if (! is_array($user) || (int) ($user['is_tenant_owner'] ?? 0) === 1) {
+        $row = $this->findEmployeeRow($tenantId, $id);
+        if ($row === null) {
             return redirect()->to(site_url('employee'))->with('error', lang('Employee.messages.not_found'));
         }
+
         return view('employee/edit', array_merge($this->adminContextData(), [
-            'pageTitle' => lang('Employee.edit'),
-            'employee'  => $user,
-            'employeeRoles' => config(\Config\Auth::class)->employeeRoles(),
+            'pageTitle'    => lang('Employee.edit'),
+            'employee'     => $row,
+            'employeeRoles'=> config(\Config\Auth::class)->employeeRoles(),
         ]));
     }
 
@@ -137,18 +146,49 @@ class EmployeeController extends BaseController
     {
         authorize('employee.update');
         $tenantId = Services::context()->requireTenantId();
-        $user = (new \App\Models\UserModel())->forTenant($tenantId)->find($id);
-        if (! is_array($user) || (int) ($user['is_tenant_owner'] ?? 0) === 1) {
+        $row = $this->findEmployeeRow($tenantId, $id);
+        if ($row === null) {
             return redirect()->to(site_url('employee'))->with('error', lang('Employee.messages.not_found'));
         }
-        $fullName = trim((string) $this->request->getPost('full_name'));
-        if ($fullName === '' || strlen($fullName) > 150) {
-            return redirect()->back()->withInput()->with('error', 'Name is required (max 150 chars).');
+
+        $firstName = trim((string) $this->request->getPost('first_name'));
+        $lastName  = trim((string) $this->request->getPost('last_name'));
+        $fullName  = trim((string) $this->request->getPost('full_name'));
+        if ($firstName === '' && $fullName !== '') {
+            $parts = preg_split('/\s+/', $fullName, 2) ?: [];
+            $firstName = trim((string) ($parts[0] ?? ''));
+            $lastName  = trim((string) ($parts[1] ?? ''));
         }
-        (new \App\Models\UserModel())->forTenant($tenantId)->update($id, [
-            'full_name' => $fullName,
-            'status'    => (string) $this->request->getPost('status'),
+        if ($firstName === '' || strlen($firstName) > 100 || strlen($lastName) > 100) {
+            return redirect()->back()->withInput()->with('error', 'First name is required (max 100 chars).');
+        }
+
+        $status = (string) $this->request->getPost('status');
+        if (! in_array($status, ['active', 'suspended'], true)) {
+            $status = (string) ($row['status'] ?? 'active');
+        }
+
+        // Protect owner from demotion/suspension via this generic edit.
+        if (($row['group_role'] ?? '') === 'owner') {
+            $status = 'active';
+        }
+
+        (new PersonModel())->forTenant($tenantId)->update((int) $row['person_id'], [
+            'first_name' => $firstName,
+            'last_name'  => $lastName,
         ]);
+
+        (new EmployeeModel())->forTenant($tenantId)->update((int) $row['id'], [
+            'status' => $status,
+        ]);
+
+        $userId = (int) ($row['user_id'] ?? 0);
+        if ($userId > 0) {
+            (new UserModel())->update($userId, [
+                'status' => $status,
+            ]);
+        }
+
         return redirect()->to(site_url('employee'))->with('success', lang('Employee.messages.updated'));
     }
 
@@ -156,11 +196,20 @@ class EmployeeController extends BaseController
     {
         authorize('employee.suspend');
         $tenantId = Services::context()->requireTenantId();
-        $user = (new \App\Models\UserModel())->forTenant($tenantId)->find($id);
-        if (! is_array($user) || (int) ($user['is_tenant_owner'] ?? 0) === 1) {
+        $row = $this->findEmployeeRow($tenantId, $id);
+        if ($row === null) {
             return redirect()->to(site_url('employee'))->with('error', lang('Employee.messages.not_found'));
         }
-        (new \App\Models\UserModel())->forTenant($tenantId)->update($id, ['status' => 'suspended']);
+        if (($row['group_role'] ?? '') === 'owner') {
+            return redirect()->to(site_url('employee'))->with('error', 'Owner account cannot be suspended.');
+        }
+
+        (new EmployeeModel())->forTenant($tenantId)->update((int) $row['id'], ['status' => 'suspended']);
+        $userId = (int) ($row['user_id'] ?? 0);
+        if ($userId > 0) {
+            (new UserModel())->update($userId, ['status' => 'suspended']);
+        }
+
         return redirect()->to(site_url('employee'))->with('success', lang('Employee.messages.suspended'));
     }
 
@@ -168,11 +217,61 @@ class EmployeeController extends BaseController
     {
         authorize('employee.delete');
         $tenantId = Services::context()->requireTenantId();
-        $user = (new \App\Models\UserModel())->forTenant($tenantId)->find($id);
-        if (! is_array($user) || (int) ($user['is_tenant_owner'] ?? 0) === 1) {
+        $row = $this->findEmployeeRow($tenantId, $id);
+        if ($row === null) {
             return redirect()->to(site_url('employee'))->with('error', lang('Employee.messages.not_found'));
         }
-        (new \App\Models\UserModel())->forTenant($tenantId)->delete($id);
+        if (($row['group_role'] ?? '') === 'owner') {
+            return redirect()->to(site_url('employee'))->with('error', 'Owner account cannot be deleted.');
+        }
+
+        $db = \Config\Database::connect();
+        $db->transException(true)->transStart();
+        try {
+            (new \App\Models\EmployeeBranchModel())->forTenant($tenantId)->where('employee_id', (int) $row['id'])->delete();
+            (new EmployeeModel())->forTenant($tenantId)->delete((int) $row['id']);
+            $userId = (int) ($row['user_id'] ?? 0);
+            if ($userId > 0) {
+                (new UserModel())->delete($userId);
+            }
+            // person is kept? better delete if it's this employee's person and not shared.
+            $personId = (int) ($row['person_id'] ?? 0);
+            if ($personId > 0) {
+                (new PersonModel())->forTenant($tenantId)->delete($personId);
+            }
+            $db->transComplete();
+        } catch (\Throwable $e) {
+            $db->transRollback();
+            return redirect()->to(site_url('employee'))->with('error', 'Unable to delete staff member.');
+        }
+
         return redirect()->to(site_url('employee'))->with('success', lang('Employee.messages.deleted'));
+    }
+
+    /**
+     * @return array<string,mixed>|null
+     */
+    private function findEmployeeRow(int $tenantId, int $employeeId): ?array
+    {
+        if ($employeeId <= 0) {
+            return null;
+        }
+
+        $row = \Config\Database::connect()
+            ->table('employees')
+            ->select('employees.*, people.first_name, people.last_name, people.phone, people.email as contact_email, users.email, users.status as user_status')
+            ->join('people', 'people.id = employees.person_id', 'left')
+            ->join('users', 'users.id = employees.user_id', 'left')
+            ->where('employees.tenant_id', $tenantId)
+            ->where('employees.id', $employeeId)
+            ->get()
+            ->getRowArray();
+
+        if (! is_array($row)) {
+            return null;
+        }
+
+        $row['full_name'] = PersonModel::displayName($row);
+        return $row;
     }
 }

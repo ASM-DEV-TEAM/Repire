@@ -139,7 +139,7 @@ if (! function_exists('group_role')) { function group_role(): string { return (s
 if (! function_exists('is_super_admin')) { function is_super_admin(): bool { return tenant_id() === null && group_role() === 'super_admin' && (bool) auth_value(auth_user(), 'is_root', false); } }
 if (! function_exists('is_root')) { function is_root(): bool { return is_super_admin(); } }
 if (! function_exists('is_platform_admin')) { function is_platform_admin(): bool { return tenant_id() === null && group_role() === 'admin' && ! (bool) auth_value(auth_user(), 'is_root', false); } }
-if (! function_exists('is_tenant_owner')) { function is_tenant_owner(): bool { return tenant_id() !== null && (bool) auth_value(auth_user(), 'is_tenant_owner', false); } }
+if (! function_exists('is_tenant_owner')) { function is_tenant_owner(): bool { return tenant_id() !== null && group_role() === 'owner'; } }
 if (! function_exists('permitted_branch_ids')) { function permitted_branch_ids(): array { return \Config\Services::context()->permittedBranchIds(); } }
 if (! function_exists('has_branch')) { function has_branch(): bool { return \Config\Services::context()->hasBranch(); } }
 if (! function_exists('has_tenant')) { function has_tenant(): bool { return \Config\Services::context()->hasTenant(); } }
