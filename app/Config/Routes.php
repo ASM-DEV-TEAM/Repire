@@ -28,6 +28,8 @@ $routes->group('app', static function (RouteCollection $routes): void {
     $routes->get('settings', 'TenantSettingsController::index');
     $routes->post('settings', 'TenantSettingsController::update');
 
+    $routes->get('subscription', 'TenantSubscriptionController::index');
+
     $routes->get('branches', 'BranchController::index');
     $routes->post('branches', 'BranchController::create');
 
@@ -42,6 +44,7 @@ $routes->group('platform', static function (RouteCollection $routes): void {
     $routes->get('dashboard', 'DashboardController::platform');
     $routes->get('tenants', 'PlatformController::index');
     $routes->post('tenants/(:num)/toggle', 'PlatformController::toggleStatus/$1');
+    $routes->post('tenants/(:num)/plan', 'PlatformController::setPlan/$1');
 });
 
 /*

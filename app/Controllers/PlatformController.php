@@ -27,4 +27,31 @@ class PlatformController extends BaseController
         (new TenantModel())->update($id, ['status' => $new]);
         return redirect()->back()->with('success', "Tenant status set to {$new}.");
     }
+
+    public function setPlan(int $id)
+    {
+        authorize('platform.tenant.update');
+        $tenant = (new TenantModel())->find($id);
+        if (!$tenant) {
+            return redirect()->back()->with('error', 'Tenant not found.');
+        }
+        $planCode = (string) $this->request->getPost('plan_code');
+        $branchLimit = (int) $this->request->getPost('branch_limit');
+        $staffLimit = (int) $this->request->getPost('staff_limit');
+        $expires = (string) $this->request->getPost('expires_at');
+        $modules = (array) $this->request->getPost('modules');
+
+        (new \App\Models\TenantSubscriptionModel())->forTenant($id)->insert([
+            'tenant_id' => $id,
+            'plan_code' => $planCode !== '' ? $planCode : 'basic',
+            'status' => 'active',
+            'starts_at' => date('Y-m-d H:i:s'),
+            'expires_at' => $expires !== '' ? $expires : date('Y-m-d H:i:s', strtotime('+30 days')),
+            'branch_limit' => $branchLimit > 0 ? $branchLimit : 1,
+            'staff_limit' => $staffLimit > 0 ? $staffLimit : 5,
+            'enabled_modules' => $modules ?: ['inventory', 'accounting', 'repair', 'pos'],
+        ]);
+
+        return redirect()->back()->with('success', 'Plan updated.');
+    }
 }
