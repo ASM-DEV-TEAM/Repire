@@ -60,14 +60,14 @@
 ---
 
 ## Phase 3: Platform Panel, Tenant Settings, Branches & People Directory
-- [ ] **3.1** Build **Platform Admin Panel (`/platform/*`)**:
+- [x] **3.1** Build **Platform Admin Panel (`/platform/*`)**:
   - Tenant management list, status toggle (`active` / `suspended`), enabled modules config, and read/support context switcher (`platform.tenant.*`).
   - Platform `admin` user management CRUD strictly restricted to singleton root `super_admin` (`platform.admin.*`).
-- [ ] **3.2** Build **Tenant Organization, Branch & Staff UI (`/app/settings`, `/app/branches`, `/app/staff`)**:
+- [x] **3.2** Build **Tenant Organization, Branch & Staff UI (`/app/settings`, `/app/branches`, `/app/staff`)**:
   - Shop branding, tax rate, receipt footer, currency settings.
   - Multi-branch CRUD (`branches` / stock locations).
   - Staff & Invite management UI featuring visual per-branch `(+)` grant / `(-)` revoke permission delta toggles against the user's base `group_role`.
-- [ ] **3.3** Build **People Directory (`/app/customers`, `/app/suppliers`)**:
+- [x] **3.3** Build **People Directory (`/app/customers`, `/app/suppliers`)**:
   - Tenant-shared customer search (by phone, name, tax ID) + quick modal creation for POS & Repair intake.
   - Supplier CRUD for spare parts & retail inventory purchasing.
 
