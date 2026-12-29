@@ -21,6 +21,9 @@ class BranchController extends BaseController
     {
         authorize('branch.shop.create');
         $tenantId = Services::context()->requireTenantId();
+        if (! Services::subscription()->canAddBranch($tenantId)) {
+            return redirect()->to(site_url('app/branches'))->with('error', 'Branch limit reached for your plan.');
+        }
         (new BranchModel())->forTenant($tenantId)->insert([
             'code' => (string) $this->request->getPost('code'),
             'name' => (string) $this->request->getPost('name'),

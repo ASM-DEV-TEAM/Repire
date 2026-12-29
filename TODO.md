@@ -81,6 +81,15 @@
 - [x] **3.4.3** Permission matrix: can(), (+,-) deltas, wildcards, AND/OR.
 - [x] **3.4.4** UX/UI smoke: login page, dashboard render, permission-aware sidebar, platform/tenant views.
 - [x] **3.4.5** Seed/demo data for manual testing (root super_admin, demo tenant).
+---
+
+## Phase 3.5: Tenant Subscription Plans & Usage Limits
+- [x] **3.5.1** Create migrations for subscription_plans and 	enant_subscriptions (plan_code, dates, limits, modules).
+- [x] **3.5.2** Implement SubscriptionService (expiry check, usage counts, limit enforcement, feature gating).
+- [ ] **3.5.3** Add platform admin UI to assign/change tenant plan and extend expiry.
+- [ ] **3.5.4** Add tenant owner UI for plan/usage and upgrade prompts.
+- [x] **3.5.5** Enforce limits in branch/staff creation and module access.
+- [x] **3.5.6** Write PHPUnit tests for expiry, limits, module gating, cross-tenant isolation.
 ## Phase 4: Kernel Pipes (`app/Events/*` & `app/Contracts/*`)
 - [ ] **4.1** Define immutable `final readonly` Event DTOs in `app/Events/`:
   - `RepairPartRequisitioned`, `RepairPartReturned`, `RepairDepositCollected`, `RepairStatusChanged`, `PosSaleCompleted`, `PosSaleReturned`, `InventoryReceivingPosted`, `LowStockReached`.
@@ -156,6 +165,8 @@
   - Execute full migration + seeder + PHPUnit suite on **SQLite3** AND **MySQL 8 (`MySQLi`)** to verify 100% SQL portability.
   - Run `php spark ledger:verify` after stress-test transaction scenarios.
   - Audit every route for `can:` permission filters, CSRF tokens, and cross-tenant IDOR protection.
+
+
 
 
 
