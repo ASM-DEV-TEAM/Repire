@@ -100,7 +100,7 @@
 - [x] **3.7.2** Phase 2 — Dual-write: create employee row on staff creation (keep users row).
 - [x] **3.7.3** Phase 3 — Backfill `employees` from existing `users` where tenant staff.
 - [x] **3.7.4** Phase 4 — Switch read paths (list staff, permission compiler) to `employees`.
-- [ ] **3.7.5** Phase 5 — Drop legacy `user_branches` (deferred: requires updating BaseBranchModel tests + production migration).
+- [x] **3.7.5** Phase 5 — Drop legacy `user_branches` (infra tests migrated to `employee_branches`).
 
 ## Phase 4: Kernel Pipes (`app/Events/*` & `app/Contracts/*`)
 - [ ] **4.1** Define immutable `final readonly` Event DTOs in `app/Events/`:
