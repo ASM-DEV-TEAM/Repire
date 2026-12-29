@@ -25,7 +25,6 @@ final class TenantRegistrationService
      *     tenant: array<string, mixed>,
      *     branch: array<string, mixed>,
      *     user: array<string, mixed>,
-     *     customer: array<string, mixed>,
      *     account: array<string, mixed>
      * }
      */
@@ -107,21 +106,6 @@ final class TenantRegistrationService
                 throw new DomainException('Unable to create default branch.');
             }
 
-            $customerId = (new CustomerModel())->forTenant($tenantId)->insert([
-                'code'       => 'WALKIN',
-                'full_name'  => 'Walk-in Customer',
-                'phone'      => null,
-                'email'      => null,
-                'tax_id'     => null,
-                'address'    => null,
-                'notes'      => 'Default walk-in customer created during registration.',
-                'is_walk_in' => 1,
-            ]);
-
-            if (! is_int($customerId) || $customerId <= 0) {
-                throw new DomainException('Unable to create default customer.');
-            }
-
             $accountId = (new AccountModel())->forTenant($tenantId)->insert([
                 'branch_id'     => $branchId,
                 'code'          => 'CASH',
@@ -170,7 +154,6 @@ final class TenantRegistrationService
 
         $tenant   = (new TenantModel())->find($tenantId);
         $branch   = (new BranchModel())->forTenant($tenantId)->find($branchId);
-        $customer = (new CustomerModel())->forTenant($tenantId)->find($customerId);
         $account  = (new AccountModel())->forTenant($tenantId)->find($accountId);
         $user     = (new UserModel())->find($userId);
 
@@ -178,7 +161,6 @@ final class TenantRegistrationService
             'tenant'   => is_array($tenant) ? $tenant : [],
             'branch'   => is_array($branch) ? $branch : [],
             'user'     => is_array($user) ? $user : [],
-            'customer' => is_array($customer) ? $customer : [],
             'account'  => is_array($account) ? $account : [],
         ];
     }
