@@ -26,12 +26,16 @@ final class ContextService
     /** @var list<int> */
     private array $permittedBranchIds = [];
 
+    /** @var array<string, array<string, true>> */
+    private array $permissionCache = [];
+
     /**
      * @param array<string, mixed>|object|null $user
      */
     public function setUser(array|object|null $user): self
     {
         $this->user = $user;
+        $this->permissionCache = [];
 
         return $this;
     }
@@ -57,9 +61,20 @@ final class ContextService
         return $id !== null && is_numeric($id) ? (int) $id : null;
     }
 
+    public function requireUserId(): int
+    {
+        $id = $this->userId();
+        if ($id === null || $id <= 0) {
+            throw \App\Exceptions\TenantContextException::missingTenantContext('user');
+        }
+
+        return $id;
+    }
+
     public function setTenantId(?int $tenantId): self
     {
         $this->tenantId = $tenantId !== null && $tenantId > 0 ? $tenantId : null;
+        $this->permissionCache = [];
 
         return $this;
     }
@@ -86,6 +101,7 @@ final class ContextService
     public function setBranchId(?int $branchId): self
     {
         $this->branchId = $branchId !== null && $branchId > 0 ? $branchId : null;
+        $this->permissionCache = [];
 
         return $this;
     }
@@ -112,6 +128,7 @@ final class ContextService
     public function setPlatformScope(bool $isPlatformScope): self
     {
         $this->platformScope = $isPlatformScope;
+        $this->permissionCache = [];
 
         return $this;
     }
@@ -180,6 +197,32 @@ final class ContextService
         $this->branchId = $branchId !== null && $branchId > 0 ? $branchId : null;
         $this->platformScope = $isPlatformScope;
         $this->setPermittedBranchIds($permittedBranchIds);
+        $this->permissionCache = [];
+
+        return $this;
+    }
+
+    /**
+     * @return array<string, true>|null
+     */
+    public function getCachedPermissions(string $cacheKey): ?array
+    {
+        return $this->permissionCache[$cacheKey] ?? null;
+    }
+
+    /**
+     * @param array<string, true> $permissions
+     */
+    public function cachePermissions(string $cacheKey, array $permissions): self
+    {
+        $this->permissionCache[$cacheKey] = $permissions;
+
+        return $this;
+    }
+
+    public function clearPermissionCache(): self
+    {
+        $this->permissionCache = [];
 
         return $this;
     }
@@ -191,6 +234,7 @@ final class ContextService
         $this->branchId = null;
         $this->platformScope = false;
         $this->permittedBranchIds = [];
+        $this->permissionCache = [];
 
         return $this;
     }

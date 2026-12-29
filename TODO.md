@@ -41,21 +41,21 @@
 ---
 
 ## Phase 2: Unified `Config\Auth`, Wildcard `(+,-)` RBAC & Onboarding Flows
-- [ ] **2.1** Create `app/Config/Auth.php` containing auth settings, the full 3-level `$permissions` catalog (`module.resource.action`), and `$groupRoles` presets (`super_admin`, `admin`, `owner`, `branch_manager`, `technician`, `receptionist`, `cashier`).
-- [ ] **2.2** Build `App\Services\PermissionMatcher` and `App\Services\PermissionCompiler`:
+- [x] **2.1** Create `app/Config/Auth.php` containing auth settings, the full 3-level `$permissions` catalog (`module.resource.action`), and `$groupRoles` presets (`super_admin`, `admin`, `owner`, `branch_manager`, `technician`, `receptionist`, `cashier`).
+- [x] **2.2** Build `App\Services\PermissionMatcher` and `App\Services\PermissionCompiler`:
   - Support `*`, `module.*`, `module.action.*`, `*.view`, and `module.*.view`.
   - Compile `users.group_role` + per-branch `user_branches.permission_deltas` (`["+perm", "-perm"]`), enforcing **Minus (`-`) > Plus (`+`) & Base Role** and blocking `platform.admin.*` unless `is_root === 1`.
-- [ ] **2.3** Create `app/Helpers/auth_helper.php` & Route Filters (`AuthFilter`, `TenantContextFilter`, `PermissionFilter`, `PlatformFilter`):
+- [x] **2.3** Create `app/Helpers/auth_helper.php` & Route Filters (`AuthFilter`, `TenantContextFilter`, `PermissionFilter`, `PlatformFilter`):
   - Implement `can()`, `cannot()`, `can_any()`, `can_all()`, `authorize()`, `in_role()`, `auth_user()`, `tenant_id()`, `branch_id()`.
   - Support wide-case expressions in `can()` and `can:` route filter: exact slug, wildcard query (`can('inventory.*')`), OR (`|`), and AND (`&`).
-- [ ] **2.4** Implement CLI command `php spark system:init` to create the **singleton root `super_admin`** (`is_root = 1`, `tenant_id = NULL`), hard-blocking creation of any second root `super_admin`, plus `php spark auth:permissions` matrix inspector.
-- [ ] **2.5** Build **Email-Only Login / Logout** (`email` lowercase normalization, global uniqueness, rate limiting) and **Active Branch Switcher** (`POST /app/branch/switch`).
-- [ ] **2.6** Build **Tenant SaaS Self-Registration** (`GET/POST /register`):
+- [x] **2.4** Implement CLI command `php spark system:init` to create the **singleton root `super_admin`** (`is_root = 1`, `tenant_id = NULL`), hard-blocking creation of any second root `super_admin`, plus `php spark auth:permissions` matrix inspector.
+- [x] **2.5** Build **Email-Only Login / Logout** (`email` lowercase normalization, global uniqueness, rate limiting) and **Active Branch Switcher** (`POST /app/branch/switch`).
+- [x] **2.6** Build **Tenant SaaS Self-Registration** (`GET/POST /register`):
   - Atomically creates `Tenant` + default `Main Branch` + default `Walk-in Customer` + default `Cash Drawer Account` + first user as `owner` (`is_tenant_owner = 1`).
-- [ ] **2.7** Build **Dual Employee Onboarding** (Requirements 6 & 7):
+- [x] **2.7** Build **Dual Employee Onboarding** (Requirements 6 & 7):
   - **Invite Flow**: Owner creates invite (pre-binding `tenant_id`, `group_role`, `branches` & `(+,-)` deltas) -> employee opens `/invite/{token}` and submits **only `email` + `password`**.
   - **Direct Create Flow**: Owner creates staff member directly with `email`, initial `password`, `group_role`, and branch assignments + `(+,-)` deltas.
-- [ ] **2.8** Write comprehensive PHPUnit tests covering singleton `super_admin`, `admin` restrictions, `owner` tenant scope, `module.action.*` wildcards, `(+,-)` branch deltas, and invite acceptance.
+- [x] **2.8** Write comprehensive PHPUnit tests covering singleton `super_admin`, `admin` restrictions, `owner` tenant scope, `module.action.*` wildcards, `(+,-)` branch deltas, and invite acceptance.
 
 ---
 

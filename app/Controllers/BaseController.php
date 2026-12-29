@@ -21,7 +21,7 @@ abstract class BaseController extends Controller
      *
      * @var list<string>
      */
-    protected $helpers = ['url', 'form', 'money'];
+    protected $helpers = ['url', 'form', 'money', 'auth'];
 
     /**
      * @param CLIRequest|IncomingRequest $request

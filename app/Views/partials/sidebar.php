@@ -10,7 +10,7 @@ declare(strict_types=1);
  * @var string|null $userRole
  * @var bool        $isPlatformScope
  */
-$canCheck     = static fn (string $expr): bool => function_exists('can') ? can($expr) : true;
+$canCheck     = static fn (string $expr): bool => function_exists('can') && auth_user() !== null ? can($expr) : true;
 $uriPath      = trim(service('uri')->getPath(), '/');
 $isActivePath = static fn (string $prefix): string => str_starts_with($uriPath, trim($prefix, '/')) ? 'active' : '';
 $brandTitle   = $tenantName ?? 'Repire';
