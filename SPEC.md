@@ -279,7 +279,7 @@ All tables use `BIGINT` / `INT` primary keys (`auto_increment => true`), `DATETI
 
 ### 5.3 Accounting Hub Tables (`Modules\Accounting`)
 
-14. **`accounts`** (Financial wallets / drawers)
+14. **`accounts`** (Financial wallets / drawers; core ledger service)
     - `id` (PK), `tenant_id`, `branch_id` INT NULL *(`NULL` = tenant-shared bank account; set = branch cash drawer)*, `code` VARCHAR(32), `name` VARCHAR(120), `account_type` VARCHAR(32) (`cash`, `bank`, `qr`, `card`, `other`), `balance_cents` BIGINT DEFAULT 0 *(mutated ONLY via `AccountLedgerService`)*, `is_active` TINYINT(1) DEFAULT 1, `created_at`, `updated_at`
 15. **`cash_shifts`** (OSPOS `cash_ups`)
     - `id` (PK), `tenant_id`, `branch_id`, `account_id` *(cash drawer)*, `opened_by`, `closed_by` INT NULL, `opened_at` DATETIME, `closed_at` DATETIME NULL, `opening_float_cents` BIGINT, `expected_closing_cents` BIGINT NULL, `counted_closing_cents` BIGINT NULL, `variance_cents` BIGINT NULL, `status` VARCHAR(32) (`open`, `closed`), `note` TEXT NULL

@@ -176,7 +176,7 @@ app/Modules/<Module>/
 2. **Cached Balances Mutate Exclusively Through Ledger Services**:
    - Controllers and external modules MUST NEVER directly update `branch_item_quantities.qty_on_hand` or `accounts.balance_cents`.
    - Only `StockLedgerService` (in `Modules\Inventory`) may mutate `branch_item_quantities`, and every mutation MUST atomically insert a matching `stock_transactions` row with `qty_before`, `qty_delta`, and `qty_after`.
-   - Only `AccountLedgerService` (in `Modules\Accounting`) may mutate `accounts.balance_cents`, and every mutation MUST atomically insert a matching `account_transactions` row with `balance_before_cents`, `amount_delta_cents`, and `balance_after_cents`.
+   - Only `App\Services\AccountLedgerService` (core) may mutate `accounts.balance_cents`, and every mutation MUST atomically insert a matching `account_transactions` row with `balance_before_cents`, `amount_delta_cents`, and `balance_after_cents`. Cross-module writes MUST go through `App\Events\AccountTransactionPosted` or `AccountLedgerInterface`.
 
 ---
 
