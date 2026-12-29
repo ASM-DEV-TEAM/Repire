@@ -86,10 +86,15 @@
 ## Phase 3.5: Tenant Subscription Plans & Usage Limits
 - [x] **3.5.1** Create migrations for subscription_plans and 	enant_subscriptions (plan_code, dates, limits, modules).
 - [x] **3.5.2** Implement SubscriptionService (expiry check, usage counts, limit enforcement, feature gating).
-- [ ] **3.5.3** Add platform admin UI to assign/change tenant plan and extend expiry.
-- [ ] **3.5.4** Add tenant owner UI for plan/usage and upgrade prompts.
+- [x] **3.5.3** Add platform admin UI to assign/change tenant plan and extend expiry.
+- [x] **3.5.4** Add tenant owner UI for plan/usage and upgrade prompts.
 - [x] **3.5.5** Enforce limits in branch/staff creation and module access.
 - [x] **3.5.6** Write PHPUnit tests for expiry, limits, module gating, cross-tenant isolation.
+
+## Phase 3.6: Subscription Strategy (Grace, Module Gate, Plan Catalog)
+- [x] **3.6.1** Grace period (7 days read-only) + SubscriptionFilter.
+- [x] **3.6.2** Plan catalog CRUD (platform/plans) + seeder.
+- [x] **3.6.3** Demo seed subscription + plan seeder.
 ## Phase 4: Kernel Pipes (`app/Events/*` & `app/Contracts/*`)
 - [ ] **4.1** Define immutable `final readonly` Event DTOs in `app/Events/`:
   - `RepairPartRequisitioned`, `RepairPartReturned`, `RepairDepositCollected`, `RepairStatusChanged`, `PosSaleCompleted`, `PosSaleReturned`, `InventoryReceivingPosted`, `LowStockReached`.
