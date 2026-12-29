@@ -99,7 +99,7 @@
 - [x] **3.7.1** Phase 1 — Create `employees` + `employee_branches` tables (new migration, keep old tables).
 - [x] **3.7.2** Phase 2 — Dual-write: create employee row on staff creation (keep users row).
 - [x] **3.7.3** Phase 3 — Backfill `employees` from existing `users` where tenant staff.
-- [ ] **3.7.4** Phase 4 — Switch read paths (list staff, permission compiler) to `employees`.
+- [x] **3.7.4** Phase 4 — Switch read paths (list staff, permission compiler) to `employees`.
 - [ ] **3.7.5** Phase 5 — Drop old columns/tables (`user_branches`, staff fields in `users`).
 
 ## Phase 4: Kernel Pipes (`app/Events/*` & `app/Contracts/*`)

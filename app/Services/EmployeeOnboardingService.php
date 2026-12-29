@@ -375,9 +375,11 @@ final class EmployeeOnboardingService
         $this->assertTenant($tenantId);
 
         $rows = Database::connect()
-            ->table('users')
-            ->where('tenant_id', $tenantId)
-            ->orderBy('created_at', 'DESC')
+            ->table('employees')
+            ->select('employees.*, users.email, users.full_name, users.phone, users.status as user_status')
+            ->join('users', 'users.id = employees.user_id', 'left')
+            ->where('employees.tenant_id', $tenantId)
+            ->orderBy('employees.created_at', 'DESC')
             ->get()
             ->getResultArray();
 
