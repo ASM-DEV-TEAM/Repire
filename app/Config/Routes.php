@@ -21,9 +21,9 @@ $routes->group('app', static function (RouteCollection $routes): void {
     $routes->get('dashboard', 'DashboardController::tenant');
     $routes->post('branch/switch', 'BranchSwitchController::switch');
 
-    $routes->get('staff', 'StaffController::index');
-    $routes->post('staff', 'StaffController::create');
-    $routes->post('staff/invites', 'StaffController::invite');
+    $routes->get('employee', 'EmployeeController::index');
+    $routes->post('employee', 'EmployeeController::create');
+    $routes->post('staff/invites', 'EmployeeController::invite');
 
     $routes->get('settings', 'TenantSettingsController::index');
     $routes->post('settings', 'TenantSettingsController::update');

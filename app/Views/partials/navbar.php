@@ -27,11 +27,11 @@ $userObj = $currentUser ?? (function_exists('auth_user') ? auth_user() : null);
 if (is_object($userObj)) {
     $userName  = (string) ($userObj->full_name ?? $userObj->email ?? 'Operator');
     $userEmail = (string) ($userObj->email ?? '');
-    $userRole  = (string) ($userObj->group_role ?? 'staff');
+    $userRole  = (string) ($userObj->group_role ?? 'employee');
 } elseif (is_array($userObj)) {
     $userName  = (string) ($userObj['full_name'] ?? $userObj['email'] ?? 'Operator');
     $userEmail = (string) ($userObj['email'] ?? '');
-    $userRole  = (string) ($userObj['group_role'] ?? 'staff');
+    $userRole  = (string) ($userObj['group_role'] ?? 'employee');
 } else {
     $userName  = 'Guest';
     $userEmail = '';

@@ -47,5 +47,6 @@ class Autoload extends AutoloadConfig
         'form',
         'money',
         'auth',
+        'menu',
     ];
 }

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-final class StaffInviteModel extends BaseTenantModel
+final class EmployeeInviteModel extends BaseTenantModel
 {
-    protected $table            = 'staff_invites';
+    protected $table            = 'employee_invites';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
@@ -24,7 +24,7 @@ final class StaffInviteModel extends BaseTenantModel
         'revoked_at',
     ];
 
-    // staff_invites only has created_at.
+    // employee_invites only has created_at.
     protected $useTimestamps = true;
     protected $createdField  = 'created_at';
     protected $updatedField  = '';

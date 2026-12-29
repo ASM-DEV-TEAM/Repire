@@ -9,7 +9,7 @@ use App\Services\AuthService;
 use App\Services\ContextService;
 use App\Services\PermissionCompiler;
 use App\Services\PlatformBootstrapService;
-use App\Services\StaffOnboardingService;
+use App\Services\EmployeeOnboardingService;
 use App\Services\TenantRegistrationService;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
@@ -94,7 +94,7 @@ final class Phase2AuthOnboardingTest extends CIUnitTestCase
         $accepted = Services::staffOnboarding()->acceptInvite($invite['token'], 'cashier@alpha.test', 'Secret123!');
         $this->assertSame('cashier@alpha.test', $accepted['user']['email']);
 
-        $inviteRow = (new \App\Models\StaffInviteModel())->forTenant($tenantId)->find((int) $pending['invite']['id']);
+        $inviteRow = (new \App\Models\EmployeeInviteModel())->forTenant($tenantId)->find((int) $pending['invite']['id']);
         $this->assertNotNull($inviteRow['accepted_at']);
 
         $compiler = new PermissionCompiler();

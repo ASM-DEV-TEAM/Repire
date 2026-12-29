@@ -8,7 +8,7 @@ class TenantSettingsController extends BaseController
 {
     public function index()
     {
-        authorize('tenant.setting.view');
+        authorize('settings.view');
         $tenantId = Services::context()->requireTenantId();
         $tenant = (new TenantModel())->find($tenantId);
         return view('tenant/settings', array_merge($this->adminContextData(), [
@@ -19,7 +19,7 @@ class TenantSettingsController extends BaseController
 
     public function update()
     {
-        authorize('tenant.setting.update');
+        authorize('settings.update');
         $tenantId = Services::context()->requireTenantId();
         $payload = [
             'name' => (string) $this->request->getPost('name'),

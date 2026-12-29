@@ -6,7 +6,7 @@
 <input class="form-control col" name="code" placeholder="code">
 <input class="form-control col" name="name" placeholder="name">
 <input class="form-control col" name="branch_limit" placeholder="branches">
-<input class="form-control col" name="staff_limit" placeholder="staff">
+<input class="form-control col" name="staff_limit" placeholder="employee">
 <input class="form-control col" name="price_cents" placeholder="price_cents">
 <input class="form-control col" name="billing_period_days" placeholder="days">
 <div class="col">

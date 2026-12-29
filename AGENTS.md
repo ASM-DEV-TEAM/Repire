@@ -164,7 +164,8 @@ app/Modules/<Module>/
      - Wildcard group check (for UI menus/tabs): `can('inventory.*')`, `can('repair.ticket.*')`
      - OR logic (`|`): `can('repair.ticket.create|repair.ticket.update')`
      - AND logic (`&`): `can('repair.ticket.update&repair.price.override')`
-   - Every web/API route MUST be protected by route filters (`auth`, `tenant`, `branch`, and `can:<expr>`) AND state-changing controller methods MUST call `authorize('<expr>')`.
+   - Route-level filters จำกัดเฉพาะ `auth`, `tenant`/`platform`, `branch` และ `subscription` ที่จำเป็นต่อ context; การตรวจสิทธิ์ (permission) ทำใน controller ผ่าน `authorize('<expr>')` (หรือ parent controller convention) เพื่อหลีกเลี่ยง filter กระจัดกระจายใน Config. State-changing methods ต้องเรียก `authorize()` เสมอ.
+   - Infra convention: permission code = `{controller permissionPrefix}.{verb}` (เช่น `staff.member.create`); controller ประกาศ prefix ครั้งเดียวใน `BaseController::$permissionPrefix` หรือใช้ default จากชื่อ class. Logic ที่ต้องเช็ค permission ให้ dev เรียก `can()`/`authorize()` เอง.
 
 ---
 

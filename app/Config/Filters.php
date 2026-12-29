@@ -43,6 +43,7 @@ class Filters extends BaseFilters
         'platform'      => PlatformFilter::class,
         'can'           => PermissionFilter::class,
         'subscription'  => \App\Filters\SubscriptionFilter::class,
+        'modulegate'    => \App\Filters\ModuleGateFilter::class,
     ];
 
     /**
@@ -103,5 +104,6 @@ class Filters extends BaseFilters
         'tenant'        => ['before' => ['app/*']],
         'platform'      => ['before' => ['platform/*']],
         'subscription'  => ['before' => ['app/*']],
+        'modulegate'    => ['before' => ['app/*']],
     ];
 }

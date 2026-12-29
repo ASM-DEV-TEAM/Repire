@@ -4,7 +4,7 @@
 <?php
 $pending = $pending ?? [];
 $tenant  = $pending['tenant'] ?? [];
-$roleLabel = (string) ($pending['role_label'] ?? ($pending['invite']['group_role'] ?? 'Staff'));
+$roleLabel = (string) ($pending['role_label'] ?? ($pending['invite']['group_role'] ?? 'employee'));
 $lockedEmail = isset($pending['invite']['email']) && $pending['invite']['email'] !== null
     ? (string) $pending['invite']['email']
     : '';

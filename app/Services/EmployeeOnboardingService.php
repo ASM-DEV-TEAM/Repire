@@ -6,7 +6,7 @@ namespace App\Services;
 
 use App\Exceptions\DomainException;
 use App\Models\BranchModel;
-use App\Models\StaffInviteModel;
+use App\Models\EmployeeInviteModel;
 use App\Models\UserBranchModel;
 use App\Models\UserModel;
 use CodeIgniter\I18n\Time;
@@ -15,7 +15,7 @@ use Config\Database;
 use Config\Services;
 use Throwable;
 
-final class StaffOnboardingService
+final class EmployeeOnboardingService
 {
     public function __construct(private readonly ?\CodeIgniter\Database\BaseConnection $db = null)
     {
@@ -30,7 +30,7 @@ final class StaffOnboardingService
         $this->assertUser($invitedByUserId);
 
         $role = strtolower(trim((string) ($input['group_role'] ?? '')));
-        if (! in_array($role, config(Auth::class)->staffRoles(), true)) {
+        if (! in_array($role, config(Auth::class)->employeeRoles(), true)) {
             throw new DomainException('Invalid staff role for invitation.');
         }
 
@@ -59,7 +59,7 @@ final class StaffOnboardingService
         $db->transException(true)->transStart();
 
         try {
-            $inviteId = (new StaffInviteModel())->forTenant($tenantId)->insert([
+            $inviteId = (new EmployeeInviteModel())->forTenant($tenantId)->insert([
                 'tenant_id'              => $tenantId,
                 'invited_by_user_id'     => $invitedByUserId,
                 'email'                  => $email,
@@ -84,7 +84,7 @@ final class StaffOnboardingService
             throw new DomainException('Unable to create staff invitation.');
         }
 
-        $invite = (new StaffInviteModel())->forTenant($tenantId)->find($inviteId);
+        $invite = (new EmployeeInviteModel())->forTenant($tenantId)->find($inviteId);
 
         return [
             'invite'      => is_array($invite) ? $invite : [],
@@ -106,7 +106,7 @@ final class StaffOnboardingService
 
         $hash = hash('sha256', $token);
         $row = Database::connect()
-            ->table('staff_invites')
+            ->table('employee_invites')
             ->where('token_hash', $hash)
             ->get()
             ->getRowArray();
@@ -226,7 +226,7 @@ final class StaffOnboardingService
                     ]);
             }
 
-            (new StaffInviteModel())->forTenant($tenantId)->update((int) $invite['id'], [
+            (new EmployeeInviteModel())->forTenant($tenantId)->update((int) $invite['id'], [
                 'accepted_user_id' => $userId,
                 'accepted_at'      => Time::now()->toDateTimeString(),
             ]);
@@ -276,7 +276,7 @@ final class StaffOnboardingService
         }
 
         $role = strtolower(trim((string) ($input['group_role'] ?? '')));
-        if (! in_array($role, config(Auth::class)->staffRoles(), true)) {
+        if (! in_array($role, config(Auth::class)->employeeRoles(), true)) {
             throw new DomainException('Invalid staff role.');
         }
 
@@ -372,7 +372,7 @@ final class StaffOnboardingService
         $this->assertTenant($tenantId);
 
         $rows = Database::connect()
-            ->table('staff_invites')
+            ->table('employee_invites')
             ->where('tenant_id', $tenantId)
             ->orderBy('created_at', 'DESC')
             ->get()
@@ -453,7 +453,8 @@ final class StaffOnboardingService
             $items = [];
         }
 
-        $result = [];
+        $result  = [];
+        $invalid = [];
 
         foreach ($items as $item) {
             if (! is_string($item)) {
@@ -467,12 +468,25 @@ final class StaffOnboardingService
 
             $sign = $item[0];
             if ($sign !== '+' && $sign !== '-') {
+                $invalid[] = $item;
                 continue;
             }
 
             $token = strtolower(substr($item, 1));
             if (preg_match('/^[a-z0-9_.*]+$/', $token) !== 1) {
+                $invalid[] = $item;
                 continue;
+            }
+
+            // Allow module shorthand (e.g. "-settings") by expanding to "settings.*".
+            if (! str_contains($token, '.') && ! str_contains($token, '*')) {
+                $expanded = $token . '.*';
+                foreach ($catalog as $ability) {
+                    if (PermissionMatcher::matches($expanded, $ability)) {
+                        $token = $expanded;
+                        break;
+                    }
+                }
             }
 
             $valid = false;
@@ -484,6 +498,7 @@ final class StaffOnboardingService
             }
 
             if (! $valid) {
+                $invalid[] = $item;
                 continue;
             }
 
@@ -491,6 +506,10 @@ final class StaffOnboardingService
             if (! in_array($signed, $result, true)) {
                 $result[] = $signed;
             }
+        }
+
+        if ($invalid !== []) {
+            throw new DomainException('Invalid permission deltas: ' . implode(', ', array_values(array_unique($invalid))) . '. Use full codes or module shorthand with ".*" (e.g. -settings.*).');
         }
 
         return array_values($result);
@@ -536,5 +555,31 @@ final class StaffOnboardingService
         if ($userId <= 0) {
             throw new DomainException('Actor context is required.');
         }
+    }
+
+    /**
+     * @param list<mixed> $branchIds
+     * @param array<mixed, mixed> $deltaInputs
+     * @return list<array{branch_id: int, permission_deltas: list<string>}>
+     */
+    public function parseBranchAssignments(array $branchIds, array $deltaInputs): array
+    {
+        $raw = [];
+        foreach ($branchIds as $branchId) {
+            $bid = (int) $branchId;
+            if ($bid <= 0) {
+                continue;
+            }
+
+            $deltas = $deltaInputs[$bid] ?? $deltaInputs[(string) $bid] ?? '';
+            $raw[] = [
+                'branch_id'         => $bid,
+                'permission_deltas' => is_array($deltas)
+                    ? $deltas
+                    : preg_split('/[\s,]+/', trim((string) $deltas), -1, PREG_SPLIT_NO_EMPTY),
+            ];
+        }
+
+        return $raw;
     }
 }

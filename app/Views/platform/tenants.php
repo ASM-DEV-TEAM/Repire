@@ -12,7 +12,7 @@
 <?= csrf_field() ?>
 <input name="plan_code" class="form-control form-control-sm" placeholder="plan" style="width:90px">
 <input name="branch_limit" type="number" class="form-control form-control-sm" placeholder="branches" style="width:90px">
-<input name="staff_limit" type="number" class="form-control form-control-sm" placeholder="staff" style="width:80px">
+<input name="staff_limit" type="number" class="form-control form-control-sm" placeholder="employee" style="width:80px">
 <input name="expires_at" class="form-control form-control-sm" placeholder="YYYY-MM-DD HH:MM:SS" style="width:170px">
 <button class="btn btn-sm btn-primary">Set</button>
 </form>

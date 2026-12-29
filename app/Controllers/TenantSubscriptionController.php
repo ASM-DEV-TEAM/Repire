@@ -7,7 +7,7 @@ class TenantSubscriptionController extends BaseController
 {
     public function index()
     {
-        authorize('tenant.setting.view');
+        authorize('settings.view');
         $tenantId = Services::context()->requireTenantId();
         $sub = Services::subscription()->activeSubscription($tenantId);
         return view('tenant/subscription', array_merge($this->adminContextData(), [

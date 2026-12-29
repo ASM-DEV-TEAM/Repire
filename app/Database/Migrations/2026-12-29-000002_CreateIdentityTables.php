@@ -7,7 +7,7 @@ namespace App\Database\Migrations;
 use CodeIgniter\Database\Migration;
 
 /**
- * Phase 1.1 — Core Identity Tables: users, user_branches, staff_invites.
+ * Phase 1.1 — Core Identity Tables: users, user_branches, employee_invites.
  *
  * Portable SQLite3 <-> MySQL Forge definitions (no dialect-specific DDL).
  */
@@ -186,18 +186,18 @@ final class CreateIdentityTables extends Migration
             ],
         ]);
         $this->forge->addKey('id', true);
-        $this->forge->addUniqueKey('token_hash', 'uniq_staff_invites_token_hash');
-        $this->forge->addKey(['tenant_id', 'expires_at'], false, false, 'idx_staff_invites_tenant_expires');
-        $this->forge->addKey('invited_by_user_id', false, false, 'idx_staff_invites_inviter');
-        $this->forge->addKey('accepted_user_id', false, false, 'idx_staff_invites_accepted_user');
+        $this->forge->addUniqueKey('token_hash', 'uniq_employee_invites_token_hash');
+        $this->forge->addKey(['tenant_id', 'expires_at'], false, false, 'idx_employee_invites_tenant_expires');
+        $this->forge->addKey('invited_by_user_id', false, false, 'idx_employee_invites_inviter');
+        $this->forge->addKey('accepted_user_id', false, false, 'idx_employee_invites_accepted_user');
         $this->forge->addForeignKey('tenant_id', 'tenants', 'id', 'CASCADE', 'CASCADE');
         $this->forge->addForeignKey('invited_by_user_id', 'users', 'id', 'CASCADE', 'CASCADE');
-        $this->forge->createTable('staff_invites', true);
+        $this->forge->createTable('employee_invites', true);
     }
 
     public function down(): void
     {
-        $this->forge->dropTable('staff_invites', true);
+        $this->forge->dropTable('employee_invites', true);
         $this->forge->dropTable('user_branches', true);
         $this->forge->dropTable('users', true);
     }

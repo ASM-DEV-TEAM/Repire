@@ -32,19 +32,19 @@
         </div>
     </div>
 
-    <?php if (function_exists('can') && can('staff.member.create')): ?>
+    <?php if (function_exists('can') && can('employee.create')): ?>
     <div class="col-lg-6">
         <div class="card shadow-sm">
             <div class="card-body">
                 <h3 class="h6 mb-3">Create Staff Member Directly</h3>
-                <form action="<?= esc(site_url('app/staff'), 'attr') ?>" method="post" class="vstack gap-2">
+                <form action="<?= esc(site_url('app/employee'), 'attr') ?>" method="post" class="vstack gap-2">
                     <?= csrf_field() ?>
                     <input type="text" name="full_name" class="form-control form-control-sm" placeholder="Full name">
                     <input type="email" name="email" class="form-control form-control-sm" placeholder="Email" required>
                     <input type="password" name="password" class="form-control form-control-sm" placeholder="Password" required>
                     <select name="group_role" class="form-select form-select-sm" required>
                         <option value="">Select role</option>
-                        <?php foreach (($staffRoles ?? []) as $role): ?>
+                        <?php foreach (($employeeRoles ?? []) as $role): ?>
                             <option value="<?= esc($role, 'attr') ?>"><?= esc($role) ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -57,7 +57,7 @@
                                     <?= esc((string) $branch['name']) ?>
                                 </label>
                             </div>
-                            <input type="text" name="deltas[<?= esc((string) $branch['id'], 'attr') ?>]" class="form-control form-control-sm mt-1" placeholder="+pos.sale.create, -repair.part.return">
+                            <input type="text" name="deltas[<?= esc((string) $branch['id'], 'attr') ?>]" class="form-control form-control-sm mt-1" placeholder="+pos.sale.create, -settings.* (or -settings)">
                         </div>
                     <?php endforeach; ?>
                     <div class="form-check">
@@ -71,7 +71,7 @@
     </div>
     <?php endif; ?>
 
-    <?php if (function_exists('can') && can('staff.member.invite')): ?>
+    <?php if (function_exists('can') && can('employee.invite')): ?>
     <div class="col-lg-6">
         <div class="card shadow-sm">
             <div class="card-body">
@@ -82,12 +82,12 @@
                         <div class="text-break"><?= esc((string) session()->getFlashdata('invite_url')) ?></div>
                     </div>
                 <?php endif; ?>
-                <form action="<?= esc(site_url('app/staff/invites'), 'attr') ?>" method="post" class="vstack gap-2">
+                <form action="<?= esc(site_url('app/employee/invites'), 'attr') ?>" method="post" class="vstack gap-2">
                     <?= csrf_field() ?>
                     <input type="email" name="email" class="form-control form-control-sm" placeholder="Locked email (optional)">
                     <select name="group_role" class="form-select form-select-sm" required>
                         <option value="">Select role</option>
-                        <?php foreach (($staffRoles ?? []) as $role): ?>
+                        <?php foreach (($employeeRoles ?? []) as $role): ?>
                             <option value="<?= esc($role, 'attr') ?>"><?= esc($role) ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -100,7 +100,7 @@
                                     <?= esc((string) $branch['name']) ?>
                                 </label>
                             </div>
-                            <input type="text" name="deltas[<?= esc((string) $branch['id'], 'attr') ?>]" class="form-control form-control-sm mt-1" placeholder="+pos.sale.create, -repair.part.return">
+                            <input type="text" name="deltas[<?= esc((string) $branch['id'], 'attr') ?>]" class="form-control form-control-sm mt-1" placeholder="+pos.sale.create, -settings.* (or -settings)">
                         </div>
                     <?php endforeach; ?>
                     <button type="submit" class="btn btn-sm btn-success">Create Invite</button>

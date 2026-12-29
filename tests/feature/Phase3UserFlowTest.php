@@ -4,7 +4,7 @@ use App\Models\BranchModel;
 use App\Models\TenantModel;
 use App\Models\UserModel;
 use App\Services\PlatformBootstrapService;
-use App\Services\StaffOnboardingService;
+use App\Services\EmployeeOnboardingService;
 use App\Services\TenantRegistrationService;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
@@ -70,7 +70,7 @@ final class Phase3UserFlowTest extends CIUnitTestCase
         $result = Services::tenantRegistration()->register([
             'shop_name' => 'Staff Shop',
             'owner_name' => 'Owner Staff',
-            'email' => 'owner@staff.test',
+            'email' => 'owner@employee.test',
             'password' => 'Secret123!',
             'password_confirm' => 'Secret123!',
         ]);
@@ -80,7 +80,7 @@ final class Phase3UserFlowTest extends CIUnitTestCase
 
         Services::staffOnboarding()->createStaff($tenantId, $ownerId, [
             'full_name' => 'Cashier One',
-            'email' => 'cashier@staff.test',
+            'email' => 'cashier@employee.test',
             'password' => 'Secret123!',
             'group_role' => 'cashier',
             'branch_assignments' => [
@@ -88,7 +88,7 @@ final class Phase3UserFlowTest extends CIUnitTestCase
             ],
         ]);
 
-        $cashier = (new UserModel())->findByEmail('cashier@staff.test');
+        $cashier = (new UserModel())->findByEmail('cashier@employee.test');
         $cashierId = (int) $cashier['id'];
 
         // cashier can view dashboard
@@ -96,11 +96,7 @@ final class Phase3UserFlowTest extends CIUnitTestCase
         $dash->assertStatus(200);
 
         // cashier cannot access staff management
-        try {
-            $this->withSession(['auth_user_id' => $cashierId])->get('app/staff');
-            $this->fail('Expected authorization exception');
-        } catch (\App\Exceptions\AuthorizationException $e) {
-            $this->assertTrue(true);
-        }
+        $resp = $this->withSession(['auth_user_id' => $cashierId])->get('app/employee');
+        $resp->assertStatus(403);
     }
 }

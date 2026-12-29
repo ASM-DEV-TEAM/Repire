@@ -8,7 +8,7 @@ class CustomerController extends BaseController
 {
     public function index()
     {
-        authorize('people.customer.view');
+        authorize('customers.view');
         $tenantId = Services::context()->requireTenantId();
         $q = (string) $this->request->getGet('q');
         $model = (new CustomerModel())->forTenant($tenantId);
@@ -25,7 +25,7 @@ class CustomerController extends BaseController
 
     public function create()
     {
-        authorize('people.customer.create');
+        authorize('customers.create');
         $tenantId = Services::context()->requireTenantId();
         (new CustomerModel())->forTenant($tenantId)->insert([
             'code' => 'C-' . uniqid(),

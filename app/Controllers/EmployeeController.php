@@ -7,15 +7,15 @@ namespace App\Controllers;
 use App\Exceptions\DomainException;
 use Config\Services;
 
-class StaffController extends BaseController
+class EmployeeController extends BaseController
 {
     public function index()
     {
-        authorize('staff.member.view');
+        authorize('employee.view');
 
         $tenantId = Services::context()->requireTenantId();
         if (! Services::subscription()->canAddStaff($tenantId)) {
-            return redirect()->to(site_url('app/staff'))->with('error', 'Staff limit reached for your plan.');
+            return redirect()->to(site_url('app/employee'))->with('error', 'Staff limit reached for your plan.');
         }
         $branches = (new \App\Models\BranchModel())
             ->forTenant($tenantId)
@@ -31,20 +31,23 @@ class StaffController extends BaseController
             'pageTitle'         => 'Staff & Invites',
             'pageSubtitle'      => 'Employee onboarding and per-branch permission deltas',
             'branches'          => is_array($branches) ? $branches : [],
-            'staff'             => $staff,
+            'employee'             => $staff,
             'invites'           => $invites,
-            'staffRoles'        => config(\Config\Auth::class)->staffRoles(),
+            'employeeRoles'        => config(\Config\Auth::class)->employeeRoles(),
         ]));
     }
 
     public function create()
     {
-        authorize('staff.member.create');
+        authorize('employee.create');
 
         $tenantId = Services::context()->requireTenantId();
         $actorId  = Services::context()->requireUserId();
 
-        $branchAssignments = $this->parseAssignments();
+        $branchAssignments = Services::staffOnboarding()->parseBranchAssignments(
+            (array) $this->request->getPost('branch_ids'),
+            (array) $this->request->getPost('deltas')
+        );
 
         $payload = [
             'full_name'           => (string) $this->request->getPost('full_name'),
@@ -56,7 +59,7 @@ class StaffController extends BaseController
         ];
 
         if (trim($payload['email']) === '' || trim($payload['password']) === '' || trim($payload['group_role']) === '') {
-            return redirect()->to(site_url('app/staff'))
+            return redirect()->to(site_url('app/employee'))
                 ->withInput()
                 ->with('error', 'Email, password and role are required.');
         }
@@ -64,26 +67,29 @@ class StaffController extends BaseController
         try {
             Services::staffOnboarding()->createStaff($tenantId, $actorId, $payload);
         } catch (DomainException $e) {
-            return redirect()->to(site_url('app/staff'))
+            return redirect()->to(site_url('app/employee'))
                 ->withInput()
                 ->with('error', $e->getMessage());
         }
 
-        return redirect()->to(site_url('app/staff'))
+        return redirect()->to(site_url('app/employee'))
             ->with('success', 'Staff member created successfully.');
     }
 
     public function invite()
     {
-        authorize('staff.member.invite');
+        authorize('employee.invite');
 
         $tenantId = Services::context()->requireTenantId();
         if (! Services::subscription()->canAddStaff($tenantId)) {
-            return redirect()->to(site_url('app/staff'))->with('error', 'Staff limit reached for your plan.');
+            return redirect()->to(site_url('app/employee'))->with('error', 'Staff limit reached for your plan.');
         }
         $actorId  = Services::context()->requireUserId();
 
-        $branchAssignments = $this->parseAssignments();
+        $branchAssignments = Services::staffOnboarding()->parseBranchAssignments(
+            (array) $this->request->getPost('branch_ids'),
+            (array) $this->request->getPost('deltas')
+        );
 
         $payload = [
             'email'              => (string) $this->request->getPost('email'),
@@ -92,7 +98,7 @@ class StaffController extends BaseController
         ];
 
         if (trim($payload['group_role']) === '') {
-            return redirect()->to(site_url('app/staff'))
+            return redirect()->to(site_url('app/employee'))
                 ->withInput()
                 ->with('error', 'Role is required.');
         }
@@ -100,54 +106,14 @@ class StaffController extends BaseController
         try {
             $result = Services::staffOnboarding()->createInvite($tenantId, $actorId, $payload);
         } catch (DomainException $e) {
-            return redirect()->to(site_url('app/staff'))
+            return redirect()->to(site_url('app/employee'))
                 ->withInput()
                 ->with('error', $e->getMessage());
         }
 
-        return redirect()->to(site_url('app/staff'))
+        return redirect()->to(site_url('app/employee'))
             ->with('success', 'Invitation created. Share this link: ' . $result['url'])
             ->with('invite_url', $result['url']);
     }
 
-    /**
-     * @return list<array{branch_id: int, permission_deltas: list<string>}>
-     */
-    private function parseAssignments(): array
-    {
-        $branchIds = (array) $this->request->getPost('branch_ids');
-        $deltaInputs = (array) $this->request->getPost('deltas');
-
-        $raw = [];
-        foreach ($branchIds as $branchId) {
-            $bid = (int) $branchId;
-            if ($bid <= 0) {
-                continue;
-            }
-
-            $deltas = $deltaInputs[$bid] ?? $deltaInputs[(string) $bid] ?? '';
-            $raw[] = [
-                'branch_id'         => $bid,
-                'permission_deltas' => is_array($deltas)
-                    ? $deltas
-                    : preg_split('/[\s,]+/', trim((string) $deltas), -1, PREG_SPLIT_NO_EMPTY),
-            ];
-        }
-
-        return $raw;
-    }
-
-    protected function adminContextData(): array
-    {
-        $context = Services::context();
-        $auth    = Services::auth();
-
-        return [
-            'currentUser'       => $context->user(),
-            'tenantName'        => $auth->tenantName(),
-            'permittedBranches' => $auth->permittedBranchRows(),
-            'activeBranch'      => $auth->activeBranchRow(),
-            'isPlatformScope'   => $context->isPlatformScope(),
-        ];
-    }
 }

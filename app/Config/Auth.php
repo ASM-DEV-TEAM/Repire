@@ -54,22 +54,22 @@ class Auth extends BaseConfig
         'platform.admin.suspend',
 
         // Tenant, branch, staff, people
-        'tenant.setting.view',
-        'tenant.setting.update',
-        'branch.shop.view',
-        'branch.shop.create',
-        'branch.shop.update',
-        'staff.member.view',
-        'staff.member.create',
-        'staff.member.invite',
-        'staff.member.update',
-        'staff.member.suspend',
-        'people.customer.view',
-        'people.customer.create',
-        'people.customer.update',
-        'people.supplier.view',
-        'people.supplier.create',
-        'people.supplier.update',
+        'settings.view',
+        'settings.update',
+        'branches.view',
+        'branches.create',
+        'branches.update',
+        'employee.view',
+        'employee.create',
+        'employee.invite',
+        'employee.update',
+        'employee.suspend',
+        'customers.view',
+        'customers.create',
+        'customers.update',
+        'suppliers.view',
+        'suppliers.create',
+        'suppliers.update',
 
         // Inventory hub
         'inventory.item.view',
@@ -155,7 +155,7 @@ class Auth extends BaseConfig
                 'people.*', 'inventory.*', 'repair.*', 'pos.*',
                 'accounting.account.view', 'accounting.shift.*',
                 'accounting.payment.*', 'accounting.expense.*', 'accounting.ledger.view',
-                'staff.member.view', 'staff.member.invite',
+                'employee.view', 'employee.invite',
             ],
         ],
         'technician' => [
@@ -163,7 +163,7 @@ class Auth extends BaseConfig
             'label'       => 'Repair Technician',
             'allBranches' => false,
             'permissions' => [
-                'people.customer.view',
+                'customers.view',
                 'repair.device.*', 'repair.ticket.view', 'repair.ticket.update',
                 'repair.diagnostic.*', 'repair.part.*', 'repair.status.transition',
                 'inventory.item.view', 'inventory.stock.view', 'inventory.stock.consume',
@@ -174,7 +174,7 @@ class Auth extends BaseConfig
             'label'       => 'Front Desk / Receptionist',
             'allBranches' => false,
             'permissions' => [
-                'people.customer.*',
+                'customers.*',
                 'repair.device.*', 'repair.ticket.view', 'repair.ticket.create',
                 'repair.ticket.update', 'repair.status.transition', 'repair.warranty.claim',
                 'pos.sale.view', 'pos.sale.create', 'pos.sale.suspend',
@@ -187,7 +187,7 @@ class Auth extends BaseConfig
             'label'       => 'POS Cashier',
             'allBranches' => false,
             'permissions' => [
-                'people.customer.*',
+                'customers.*',
                 'pos.sale.view', 'pos.sale.create', 'pos.sale.suspend', 'pos.discount.apply',
                 'repair.ticket.view',
                 'accounting.shift.open', 'accounting.shift.close', 'accounting.payment.collect',
@@ -223,7 +223,7 @@ class Auth extends BaseConfig
      *
      * @return list<string>
      */
-    public function staffRoles(): array
+    public function employeeRoles(): array
     {
         $roles = [];
 

@@ -9,7 +9,7 @@ use App\Services\AuthorizationService;
 use App\Services\ContextService;
 use App\Services\PlatformBootstrapService;
 use App\Services\SequenceService;
-use App\Services\StaffOnboardingService;
+use App\Services\EmployeeOnboardingService;
 use App\Services\TenantRegistrationService;
 use CodeIgniter\Config\BaseService;
 
@@ -81,13 +81,13 @@ class Services extends BaseService
         return new TenantRegistrationService();
     }
 
-    public static function staffOnboarding(bool $getShared = true): StaffOnboardingService
+    public static function staffOnboarding(bool $getShared = true): EmployeeOnboardingService
     {
         if ($getShared) {
             return static::getSharedInstance('staffOnboarding');
         }
 
-        return new StaffOnboardingService();
+        return new EmployeeOnboardingService();
     }
 
     public static function platformBootstrap(bool $getShared = true): PlatformBootstrapService
