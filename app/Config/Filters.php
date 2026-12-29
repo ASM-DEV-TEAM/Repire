@@ -73,6 +73,17 @@ class Filters extends BaseFilters
         'before' => [
             'invalidchars',
             'csrf',
+            'auth' => [
+                'except' => [
+                    '',
+                    '/',
+                    'login',
+                    'register',
+                    'invite/*',
+                    's/*',
+                    'assets/*',
+                ],
+            ],
         ],
         'after' => [
             'secureheaders',
@@ -87,5 +98,8 @@ class Filters extends BaseFilters
     /**
      * @var array<string, array<string, list<string>>>
      */
-    public array $filters = [];
+    public array $filters = [
+        'tenant'   => ['before' => ['app/*']],
+        'platform' => ['before' => ['platform/*']],
+    ];
 }

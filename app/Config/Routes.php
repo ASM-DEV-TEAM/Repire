@@ -9,7 +9,7 @@ $routes->get('/', 'Home::index');
 
 $routes->get('login', 'AuthController::login');
 $routes->post('login', 'AuthController::attempt');
-$routes->post('logout', 'AuthController::logout', ['filter' => 'auth']);
+$routes->post('logout', 'AuthController::logout');
 
 $routes->get('register', 'RegistrationController::index');
 $routes->post('register', 'RegistrationController::create');
@@ -17,16 +17,16 @@ $routes->post('register', 'RegistrationController::create');
 $routes->get('invite/(:segment)', 'InviteController::show/$1');
 $routes->post('invite/(:segment)', 'InviteController::accept/$1');
 
-$routes->group('app', ['filter' => 'auth,tenant'], static function (RouteCollection $routes): void {
+$routes->group('app', static function (RouteCollection $routes): void {
     $routes->get('dashboard', 'DashboardController::tenant');
     $routes->post('branch/switch', 'BranchSwitchController::switch');
 
-    $routes->get('staff', 'StaffController::index', ['filter' => 'can:staff.member.view']);
-    $routes->post('staff', 'StaffController::create', ['filter' => 'can:staff.member.create']);
-    $routes->post('staff/invites', 'StaffController::invite', ['filter' => 'can:staff.member.invite']);
+    $routes->get('staff', 'StaffController::index');
+    $routes->post('staff', 'StaffController::create');
+    $routes->post('staff/invites', 'StaffController::invite');
 });
 
-$routes->group('platform', ['filter' => 'auth,platform'], static function (RouteCollection $routes): void {
+$routes->group('platform', static function (RouteCollection $routes): void {
     $routes->get('dashboard', 'DashboardController::platform');
 });
 
