@@ -144,8 +144,8 @@ final class AuthorizationService
      */
     private function matchesToken(string $token, array $map): bool
     {
-        if (! str_contains($token, '*')) {
-            return isset($map[$token]);
+        if (isset($map[$token])) {
+            return true;
         }
 
         foreach (array_keys($map) as $granted) {

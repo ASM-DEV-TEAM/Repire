@@ -8,7 +8,7 @@ class BranchController extends BaseController
 {
     public function index()
     {
-        authorize('branch.view');
+        authorize('branch.shop.view');
         $tenantId = Services::context()->requireTenantId();
         $branches = (new BranchModel())->forTenant($tenantId)->orderBy('is_main', 'DESC')->orderBy('name', 'ASC')->findAll();
         return view('branches/index', array_merge($this->adminContextData(), [
@@ -19,7 +19,7 @@ class BranchController extends BaseController
 
     public function create()
     {
-        authorize('branch.create');
+        authorize('branch.shop.create');
         $tenantId = Services::context()->requireTenantId();
         (new BranchModel())->forTenant($tenantId)->insert([
             'code' => (string) $this->request->getPost('code'),
