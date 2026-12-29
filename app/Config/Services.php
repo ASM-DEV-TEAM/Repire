@@ -2,6 +2,8 @@
 
 namespace Config;
 
+use App\Services\ContextService;
+use App\Services\SequenceService;
 use CodeIgniter\Config\BaseService;
 
 /**
@@ -19,14 +21,21 @@ use CodeIgniter\Config\BaseService;
  */
 class Services extends BaseService
 {
-    /*
-     * public static function example($getShared = true)
-     * {
-     *     if ($getShared) {
-     *         return static::getSharedInstance('example');
-     *     }
-     *
-     *     return new \CodeIgniter\Example();
-     * }
-     */
+    public static function context(bool $getShared = true): ContextService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('context');
+        }
+
+        return new ContextService();
+    }
+
+    public static function sequence(bool $getShared = true): SequenceService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('sequence');
+        }
+
+        return new SequenceService();
+    }
 }

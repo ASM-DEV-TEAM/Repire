@@ -28,15 +28,15 @@
 ---
 
 ## Phase 1: Core SaaS Kernel Migrations & Tenant/Branch Isolation Engine
-- [ ] **1.1** Create portable CI4 `Forge` migrations in `app/Database/Migrations/` for Core tables:
+- [x] **1.1** Create portable CI4 `Forge` migrations in `app/Database/Migrations/` for Core tables:
   - `tenants`, `branches`, `branch_sequences`, `users`, `user_branches`, `staff_invites`, `customers`, `suppliers`.
-- [ ] **1.2** Implement `App\Services\ContextService` holding active `user`, `tenant_id`, `branch_id`, and `is_platform_scope`.
-- [ ] **1.3** Implement `App\Models\BaseTenantModel` and `App\Models\BaseBranchModel`:
+- [x] **1.2** Implement `App\Services\ContextService` holding active `user`, `tenant_id`, `branch_id`, and `is_platform_scope`.
+- [x] **1.3** Implement `App\Models\BaseTenantModel` and `App\Models\BaseBranchModel`:
   - Auto-scope `SELECT` / `UPDATE` / `DELETE` by `tenant_id` (and `branch_id` for `BaseBranchModel`).
   - Auto-inject `tenant_id` (and `branch_id`) on `INSERT`.
   - Throw `TenantContextException` if queried without active tenant context.
-- [ ] **1.4** Implement `App\Services\SequenceService` using `branch_sequences` inside DB transactions to generate collision-free document numbers (`{BRANCH}-{DOC}-{YYYYMM}-{0001}`) portably on both SQLite and MySQL.
-- [ ] **1.5** Write PHPUnit tests verifying cross-tenant query isolation and `SequenceService` uniqueness.
+- [x] **1.4** Implement `App\Services\SequenceService` using `branch_sequences` inside DB transactions to generate collision-free document numbers (`{BRANCH}-{DOC}-{YYYYMM}-{0001}`) portably on both SQLite and MySQL.
+- [x] **1.5** Write PHPUnit tests verifying cross-tenant query isolation and `SequenceService` uniqueness.
 
 ---
 
