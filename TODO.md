@@ -95,6 +95,13 @@
 - [x] **3.6.1** Grace period (7 days read-only) + SubscriptionFilter.
 - [x] **3.6.2** Plan catalog CRUD (platform/plans) + seeder.
 - [x] **3.6.3** Demo seed subscription + plan seeder.
+## Phase 3.7: Separate Auth Identity (`users`) from Tenant Staff (`employees`)
+- [x] **3.7.1** Phase 1 — Create `employees` + `employee_branches` tables (new migration, keep old tables).
+- [ ] **3.7.2** Phase 2 — Dual-write: create employee row on staff creation (keep users row).
+- [ ] **3.7.3** Phase 3 — Backfill `employees` from existing `users` where tenant staff.
+- [ ] **3.7.4** Phase 4 — Switch read paths (list staff, permission compiler) to `employees`.
+- [ ] **3.7.5** Phase 5 — Drop old columns/tables (`user_branches`, staff fields in `users`).
+
 ## Phase 4: Kernel Pipes (`app/Events/*` & `app/Contracts/*`)
 - [ ] **4.1** Define immutable `final readonly` Event DTOs in `app/Events/`:
   - `RepairPartRequisitioned`, `RepairPartReturned`, `RepairDepositCollected`, `RepairStatusChanged`, `PosSaleCompleted`, `PosSaleReturned`, `InventoryReceivingPosted`, `LowStockReached`.
