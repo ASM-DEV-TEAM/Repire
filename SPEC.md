@@ -405,3 +405,6 @@ All runtime UI vendor assets are vendored offline under `public/assets/adminlte/
 - `php spark auth:permissions` — Prints the complete `Config\Auth` permission catalog & `groupRoles` matrix in terminal.
 - `php spark events:list` — Lists all registered `App\Events\*` pipes and module subscribers.
 - `php spark ledger:verify` — Audits `stock_transactions` vs `branch_item_quantities` and `account_transactions` vs `accounts.balance_cents` across all tenants, reporting zero-drift health.
+
+## Subscription Filter Whitelist
+- External routes (webhook/*, health, api/*) are skipped by SubscriptionFilter.

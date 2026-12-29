@@ -220,3 +220,6 @@ app/Modules/<Module>/
    - Promote `dev` to `main` only at release milestones.
 4. **Hotfixes**:
    - Branch from `main` as `hotfix/<topic>`, then merge back into both `main` and `dev`.
+
+## Subscription Filter Whitelist
+- External routes (webhook/*, health, api/*) are skipped by SubscriptionFilter.

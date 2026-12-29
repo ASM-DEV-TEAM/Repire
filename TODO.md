@@ -176,3 +176,7 @@
 
 
 
+
+## Phase 3.6 (cont.)
+- [x] **3.6.4** SubscriptionFilter whitelist (webhook/health/api).
+- [x] **3.6.5** Plan catalog UI uses checklist (modules[]).
