@@ -1,6 +1,6 @@
 <?= $this->extend('layouts/adminlte') ?>
 <?= $this->section('content') ?>
-<form method="post" action="<?= esc(site_url('app/settings'), 'attr') ?>" class="vstack gap-2">
+<form method="post" action="<?= esc(site_url('settings'), 'attr') ?>" class="vstack gap-2">
 <?= csrf_field() ?>
 <input class="form-control" name="name" value="<?= esc($tenant['name']) ?>" placeholder="Shop name">
 <input class="form-control" name="currency_code" value="<?= esc($tenant['currency_code']) ?>" placeholder="Currency">

@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace App\Controllers;
+namespace App\Controllers\Tenant;
+
+use App\Controllers\BaseController;
 
 use App\Exceptions\DomainException;
 use Config\Services;
@@ -15,7 +17,7 @@ class EmployeeController extends BaseController
 
         $tenantId = Services::context()->requireTenantId();
         if (! Services::subscription()->canAddStaff($tenantId)) {
-            return redirect()->to(site_url('app/employee'))->with('error', 'Staff limit reached for your plan.');
+            return redirect()->to(site_url('employee'))->with('error', 'Staff limit reached for your plan.');
         }
         $branches = (new \App\Models\BranchModel())
             ->forTenant($tenantId)
@@ -59,7 +61,7 @@ class EmployeeController extends BaseController
         ];
 
         if (trim($payload['email']) === '' || trim($payload['password']) === '' || trim($payload['group_role']) === '') {
-            return redirect()->to(site_url('app/employee'))
+            return redirect()->to(site_url('employee'))
                 ->withInput()
                 ->with('error', 'Email, password and role are required.');
         }
@@ -67,12 +69,12 @@ class EmployeeController extends BaseController
         try {
             Services::staffOnboarding()->createStaff($tenantId, $actorId, $payload);
         } catch (DomainException $e) {
-            return redirect()->to(site_url('app/employee'))
+            return redirect()->to(site_url('employee'))
                 ->withInput()
                 ->with('error', $e->getMessage());
         }
 
-        return redirect()->to(site_url('app/employee'))
+        return redirect()->to(site_url('employee'))
             ->with('success', 'Staff member created successfully.');
     }
 
@@ -82,7 +84,7 @@ class EmployeeController extends BaseController
 
         $tenantId = Services::context()->requireTenantId();
         if (! Services::subscription()->canAddStaff($tenantId)) {
-            return redirect()->to(site_url('app/employee'))->with('error', 'Staff limit reached for your plan.');
+            return redirect()->to(site_url('employee'))->with('error', 'Staff limit reached for your plan.');
         }
         $actorId  = Services::context()->requireUserId();
 
@@ -98,7 +100,7 @@ class EmployeeController extends BaseController
         ];
 
         if (trim($payload['group_role']) === '') {
-            return redirect()->to(site_url('app/employee'))
+            return redirect()->to(site_url('employee'))
                 ->withInput()
                 ->with('error', 'Role is required.');
         }
@@ -106,12 +108,12 @@ class EmployeeController extends BaseController
         try {
             $result = Services::staffOnboarding()->createInvite($tenantId, $actorId, $payload);
         } catch (DomainException $e) {
-            return redirect()->to(site_url('app/employee'))
+            return redirect()->to(site_url('employee'))
                 ->withInput()
                 ->with('error', $e->getMessage());
         }
 
-        return redirect()->to(site_url('app/employee'))
+        return redirect()->to(site_url('employee'))
             ->with('success', 'Invitation created. Share this link: ' . $result['url'])
             ->with('invite_url', $result['url']);
     }
@@ -122,7 +124,7 @@ class EmployeeController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $user = (new \App\Models\UserModel())->forTenant($tenantId)->find($id);
         if (! is_array($user) || (int) ($user['is_tenant_owner'] ?? 0) === 1) {
-            return redirect()->to(site_url('app/employee'))->with('error', lang('Employee.messages.not_found'));
+            return redirect()->to(site_url('employee'))->with('error', lang('Employee.messages.not_found'));
         }
         return view('employee/edit', array_merge($this->adminContextData(), [
             'pageTitle' => lang('Employee.edit'),
@@ -137,7 +139,7 @@ class EmployeeController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $user = (new \App\Models\UserModel())->forTenant($tenantId)->find($id);
         if (! is_array($user) || (int) ($user['is_tenant_owner'] ?? 0) === 1) {
-            return redirect()->to(site_url('app/employee'))->with('error', lang('Employee.messages.not_found'));
+            return redirect()->to(site_url('employee'))->with('error', lang('Employee.messages.not_found'));
         }
         $fullName = trim((string) $this->request->getPost('full_name'));
         if ($fullName === '' || strlen($fullName) > 150) {
@@ -147,7 +149,7 @@ class EmployeeController extends BaseController
             'full_name' => $fullName,
             'status'    => (string) $this->request->getPost('status'),
         ]);
-        return redirect()->to(site_url('app/employee'))->with('success', lang('Employee.messages.updated'));
+        return redirect()->to(site_url('employee'))->with('success', lang('Employee.messages.updated'));
     }
 
     public function suspend(int $id)
@@ -156,10 +158,10 @@ class EmployeeController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $user = (new \App\Models\UserModel())->forTenant($tenantId)->find($id);
         if (! is_array($user) || (int) ($user['is_tenant_owner'] ?? 0) === 1) {
-            return redirect()->to(site_url('app/employee'))->with('error', lang('Employee.messages.not_found'));
+            return redirect()->to(site_url('employee'))->with('error', lang('Employee.messages.not_found'));
         }
         (new \App\Models\UserModel())->forTenant($tenantId)->update($id, ['status' => 'suspended']);
-        return redirect()->to(site_url('app/employee'))->with('success', lang('Employee.messages.suspended'));
+        return redirect()->to(site_url('employee'))->with('success', lang('Employee.messages.suspended'));
     }
 
     public function delete(int $id)
@@ -168,9 +170,9 @@ class EmployeeController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $user = (new \App\Models\UserModel())->forTenant($tenantId)->find($id);
         if (! is_array($user) || (int) ($user['is_tenant_owner'] ?? 0) === 1) {
-            return redirect()->to(site_url('app/employee'))->with('error', lang('Employee.messages.not_found'));
+            return redirect()->to(site_url('employee'))->with('error', lang('Employee.messages.not_found'));
         }
         (new \App\Models\UserModel())->forTenant($tenantId)->delete($id);
-        return redirect()->to(site_url('app/employee'))->with('success', lang('Employee.messages.deleted'));
+        return redirect()->to(site_url('employee'))->with('success', lang('Employee.messages.deleted'));
     }
 }

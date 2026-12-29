@@ -384,18 +384,19 @@ All runtime UI vendor assets are vendored offline under `public/assets/adminlte/
   - `GET/POST /register` *(Tenant SaaS self-registration -> creates Tenant + Main Branch + Default Cash Account + Owner User)*
   - `GET/POST /invite/{token}` *(Minimal employee onboarding: email + password only)*
   - `GET /s/{tenant_slug}/track/{ticket_no}` *(Public customer live repair tracker & quote approval)*
-- **Platform Admin Routes (`/platform/*` — `PlatformFilter`)**:
-  - `/platform/dashboard` — SaaS metrics (active tenants, branches, total volume)
-  - `/platform/tenants` — List, inspect, suspend/activate, support tenants
-  - `/platform/admins` — Manage platform `admin` users *(Guarded by `can:platform.admin.*`, accessible ONLY to singleton `super_admin`)*
-- **Tenant Backoffice Routes (`/app/*` — `AuthFilter` + `TenantContextFilter`)**:
-  - `/app/dashboard` — Branch KPI cards, repair status queue, today's POS & cashup summary, low-stock alerts
-  - `/app/pos` — Fast keyboard/barcode POS Register + Suspended Sales drawer (`Modules\POS`)
-  - `/app/repairs` — Ticket Intake Wizard, Technician Workbench, Printable Intake Receipt & Device QR Sticker (`Modules\Repair`)
-  - `/app/inventory` — Items & Kits, Branch Stock, Receivings, Branch Transfers, Stock Ledger Audit View (`Modules\Inventory`)
-  - `/app/accounting` — Accounts/Wallets, Open/Close Cash Shift (Cashup), Expenses, Account Ledger Audit View (`Modules\Accounting`)
-  - `/app/customers` & `/app/suppliers` — Shared People directory
-  - `/app/branches`, `/app/staff`, `/app/invites`, `/app/settings` — Organization & per-branch `(+,-)` permission delta administration
+- **Platform Admin Routes (clean root URLs, `PlatformFilter` via global filters)**:
+  - `/dashboard` — SaaS metrics (active tenants, branches, total volume)
+  - `/tenants` — List, inspect, suspend/activate, support tenants
+  - `/plans` — Subscription plans
+  - `/admins` — Manage platform `admin` users *(Guarded by `can:platform.admin.*`, accessible ONLY to singleton `super_admin`)*
+- **Tenant Backoffice & Module Routes (clean root URLs, global `AuthFilter` + `TenantContextFilter` + `BranchContextFilter` + `SubscriptionFilter` + `ModuleGateFilter`)**:
+  - `/dashboard` — Branch KPI cards, repair status queue, today's POS & cashup summary, low-stock alerts
+  - `/pos` — Fast keyboard/barcode POS Register + Suspended Sales drawer (`Modules\POS`)
+  - `/repairs` — Ticket Intake Wizard, Technician Workbench, Printable Intake Receipt & Device QR Sticker (`Modules\Repair`)
+  - `/inventory` — Items & Kits, Branch Stock, Receivings, Branch Transfers, Stock Ledger Audit View (`Modules\Inventory`)
+  - `/accounting` — Accounts/Wallets, Open/Close Cash Shift (Cashup), Expenses, Account Ledger Audit View (`Modules\Accounting`)
+  - `/customers` & `/suppliers` — Shared People directory
+  - `/branches`, `/employee`, `/employee/invites`, `/settings`, `/subscription` — Organization & per-branch `(+,-)` permission delta administration
 
 ---
 

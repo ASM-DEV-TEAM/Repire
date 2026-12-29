@@ -10,15 +10,20 @@ use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 
 /**
- * Ensures an active branch is selected and belongs to the tenant context.
+ * Global filter ensuring an active permitted branch is selected for operational
+ * business module controllers (`Modules\<Module>\Controllers\*`, excluding `Guest\*`).
  */
 final class BranchContextFilter implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
-        $context   = Services::context();
-        $branchId  = $context->branchId();
-        $tenantId  = $context->tenantId();
+        if (! ControllerScope::isTenantModule()) {
+            return null;
+        }
+
+        $context  = Services::context();
+        $branchId = $context->branchId();
+        $tenantId = $context->tenantId();
 
         if ($tenantId === null || $branchId === null || $context->isPlatformScope()) {
             return Services::response()

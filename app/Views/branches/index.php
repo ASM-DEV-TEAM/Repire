@@ -1,6 +1,6 @@
 <?= $this->extend('layouts/adminlte') ?>
 <?= $this->section('content') ?>
-<form method="post" action="<?= esc(site_url('app/branches'), 'attr') ?>" class="row g-2 mb-3">
+<form method="post" action="<?= esc(site_url('branches'), 'attr') ?>" class="row g-2 mb-3">
 <?= csrf_field() ?>
 <input class="form-control col" name="code" placeholder="Code">
 <input class="form-control col" name="name" placeholder="Name">

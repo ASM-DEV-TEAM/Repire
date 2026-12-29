@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
-namespace App\Controllers;
+namespace App\Controllers\Tenant;
+
+use App\Controllers\BaseController;
 use Config\Services;
 
 class TenantSubscriptionController extends BaseController

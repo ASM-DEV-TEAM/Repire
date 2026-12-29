@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace App\Controllers;
+namespace App\Controllers\Tenant;
+
+use App\Controllers\BaseController;
 
 use App\Models\SupplierModel;
 use Config\Services;
@@ -46,7 +48,7 @@ class SupplierController extends BaseController
             'tax_id'       => (string) $this->request->getPost('tax_id'),
             'address'      => (string) $this->request->getPost('address'),
         ]);
-        return redirect()->to(site_url('app/suppliers'))->with('success', lang('Suppliers.messages.created'));
+        return redirect()->to(site_url('suppliers'))->with('success', lang('Suppliers.messages.created'));
     }
 
     public function edit(int $id)
@@ -55,7 +57,7 @@ class SupplierController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $supplier = (new SupplierModel())->forTenant($tenantId)->find($id);
         if (! is_array($supplier)) {
-            return redirect()->to(site_url('app/suppliers'))->with('error', lang('Suppliers.messages.not_found'));
+            return redirect()->to(site_url('suppliers'))->with('error', lang('Suppliers.messages.not_found'));
         }
         return view('suppliers/form', array_merge($this->adminContextData(), [
             'pageTitle' => lang('Suppliers.edit'),
@@ -69,7 +71,7 @@ class SupplierController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $supplier = (new SupplierModel())->forTenant($tenantId)->find($id);
         if (! is_array($supplier)) {
-            return redirect()->to(site_url('app/suppliers'))->with('error', lang('Suppliers.messages.not_found'));
+            return redirect()->to(site_url('suppliers'))->with('error', lang('Suppliers.messages.not_found'));
         }
         $name = trim((string) $this->request->getPost('company_name'));
         if ($name === '' || strlen($name) > 150) {
@@ -83,7 +85,7 @@ class SupplierController extends BaseController
             'tax_id'       => (string) $this->request->getPost('tax_id'),
             'address'      => (string) $this->request->getPost('address'),
         ]);
-        return redirect()->to(site_url('app/suppliers'))->with('success', lang('Suppliers.messages.updated'));
+        return redirect()->to(site_url('suppliers'))->with('success', lang('Suppliers.messages.updated'));
     }
 
     public function delete(int $id)
@@ -92,9 +94,9 @@ class SupplierController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $supplier = (new SupplierModel())->forTenant($tenantId)->find($id);
         if (! is_array($supplier)) {
-            return redirect()->to(site_url('app/suppliers'))->with('error', lang('Suppliers.messages.not_found'));
+            return redirect()->to(site_url('suppliers'))->with('error', lang('Suppliers.messages.not_found'));
         }
         (new SupplierModel())->forTenant($tenantId)->delete($id);
-        return redirect()->to(site_url('app/suppliers'))->with('success', lang('Suppliers.messages.deleted'));
+        return redirect()->to(site_url('suppliers'))->with('success', lang('Suppliers.messages.deleted'));
     }
 }

@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
-namespace App\Controllers;
+namespace App\Controllers\Platform;
+
+use App\Controllers\BaseController;
 use App\Models\TenantModel;
 use Config\Services;
 

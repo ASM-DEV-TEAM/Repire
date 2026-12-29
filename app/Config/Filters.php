@@ -75,17 +75,12 @@ class Filters extends BaseFilters
         'before' => [
             'invalidchars',
             'csrf',
-            'auth' => [
-                'except' => [
-                    '',
-                    '/',
-                    'login',
-                    'register',
-                    'invite/*',
-                    's/*',
-                    'assets/*',
-                ],
-            ],
+            'auth',
+            'platform',
+            'tenant',
+            'branch',
+            'subscription',
+            'modulegate',
         ],
         'after' => [
             'secureheaders',

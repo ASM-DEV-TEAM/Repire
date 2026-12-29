@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Controllers;
+namespace App\Controllers\Auth;
 
+use App\Controllers\BaseController;
 use App\Exceptions\DomainException;
-use App\Services\AuthService;
 use Config\Services;
 
 class RegistrationController extends BaseController
@@ -29,14 +29,14 @@ class RegistrationController extends BaseController
         }
 
         $payload = [
-            'shop_name'          => (string) $this->request->getPost('shop_name'),
-            'slug'               => (string) $this->request->getPost('slug'),
-            'owner_name'         => (string) $this->request->getPost('owner_name'),
-            'email'              => (string) $this->request->getPost('email'),
-            'password'           => (string) $this->request->getPost('password'),
-            'password_confirm'   => (string) $this->request->getPost('password_confirm'),
-            'currency_code'      => (string) $this->request->getPost('currency_code'),
-            'tax_rate_bps'       => $this->request->getPost('tax_rate_bps'),
+            'shop_name'        => (string) $this->request->getPost('shop_name'),
+            'slug'             => (string) $this->request->getPost('slug'),
+            'owner_name'       => (string) $this->request->getPost('owner_name'),
+            'email'            => (string) $this->request->getPost('email'),
+            'password'         => (string) $this->request->getPost('password'),
+            'password_confirm' => (string) $this->request->getPost('password_confirm'),
+            'currency_code'    => (string) $this->request->getPost('currency_code'),
+            'tax_rate_bps'     => $this->request->getPost('tax_rate_bps'),
         ];
 
         $validation = Services::validation();
@@ -71,8 +71,6 @@ class RegistrationController extends BaseController
 
     private function destination(): string
     {
-        return Services::context()->isPlatformScope()
-            ? site_url('dashboard')
-            : site_url('dashboard');
+        return site_url('dashboard');
     }
 }

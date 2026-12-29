@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
-namespace App\Controllers;
+namespace App\Controllers\Tenant;
+
+use App\Controllers\BaseController;
 use App\Models\BranchModel;
 use Config\Services;
 
@@ -22,7 +24,7 @@ class BranchController extends BaseController
         authorize('branches.create');
         $tenantId = Services::context()->requireTenantId();
         if (! Services::subscription()->canAddBranch($tenantId)) {
-            return redirect()->to(site_url('app/branches'))->with('error', 'Branch limit reached for your plan.');
+            return redirect()->to(site_url('branches'))->with('error', 'Branch limit reached for your plan.');
         }
         (new BranchModel())->forTenant($tenantId)->insert([
             'code' => (string) $this->request->getPost('code'),
@@ -32,6 +34,6 @@ class BranchController extends BaseController
             'is_main' => 0,
             'is_active' => 1,
         ]);
-        return redirect()->to(site_url('app/branches'))->with('success', 'Branch created.');
+        return redirect()->to(site_url('branches'))->with('success', 'Branch created.');
     }
 }

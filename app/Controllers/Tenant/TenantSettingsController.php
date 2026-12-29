@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
-namespace App\Controllers;
+namespace App\Controllers\Tenant;
+
+use App\Controllers\BaseController;
 use App\Models\TenantModel;
 use Config\Services;
 
@@ -28,6 +30,6 @@ class TenantSettingsController extends BaseController
             'settings_json' => ['receipt_footer' => (string) $this->request->getPost('receipt_footer')],
         ];
         (new TenantModel())->update($tenantId, $payload);
-        return redirect()->to(site_url('app/settings'))->with('success', 'Settings updated.');
+        return redirect()->to(site_url('settings'))->with('success', 'Settings updated.');
     }
 }

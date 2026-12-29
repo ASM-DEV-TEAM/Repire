@@ -10,12 +10,16 @@ use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 
 /**
- * Restricts `/platform/*` routes to platform-scope users (tenant_id IS NULL).
+ * Global filter enforcing platform scope (`tenant_id IS NULL`) on `App\Controllers\Platform\*`.
  */
 final class PlatformFilter implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
+        if (! ControllerScope::isPlatform()) {
+            return null;
+        }
+
         $context = Services::context();
 
         if ($context->user() === null) {

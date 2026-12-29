@@ -4,7 +4,7 @@
 <div class="card">
   <div class="card-header"><h3 class="card-title"><?= esc($pageTitle) ?></h3></div>
   <div class="card-body">
-    <form method="post" action="<?= esc(site_url('app/employee/' . $employee['id'])) ?>">
+    <form method="post" action="<?= esc(site_url('employee/' . $employee['id'])) ?>">
       <?= csrf_field() ?>
       <div class="mb-3">
         <label class="form-label"><?= esc(lang('Employee.fields.full_name')) ?></label>
@@ -18,7 +18,7 @@
         </select>
       </div>
       <button type="submit" class="btn btn-primary"><?= esc(lang('Employee.actions.save')) ?></button>
-      <a href="<?= esc(site_url('app/employee')) ?>" class="btn btn-secondary"><?= esc(lang('Employee.actions.cancel')) ?></a>
+      <a href="<?= esc(site_url('employee')) ?>" class="btn btn-secondary"><?= esc(lang('Employee.actions.cancel')) ?></a>
     </form>
   </div>
 </div>

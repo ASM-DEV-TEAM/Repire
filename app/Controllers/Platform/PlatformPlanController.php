@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
-namespace App\Controllers;
+namespace App\Controllers\Platform;
+
+use App\Controllers\BaseController;
 use App\Models\SubscriptionPlanModel;
 use Config\Services;
 
@@ -30,7 +32,7 @@ class PlatformPlanController extends BaseController
             'billing_period_days' => (int) $this->request->getPost('billing_period_days'),
             'is_active' => 1,
         ]);
-        return redirect()->to(site_url('platform/plans'))->with('success', 'Plan created.');
+        return redirect()->to(site_url('plans'))->with('success', 'Plan created.');
     }
 
     public function update(int $id)
@@ -46,13 +48,13 @@ class PlatformPlanController extends BaseController
             'billing_period_days' => (int) $this->request->getPost('billing_period_days'),
             'is_active' => $this->request->getPost('is_active') ? 1 : 0,
         ]);
-        return redirect()->to(site_url('platform/plans'))->with('success', 'Plan updated.');
+        return redirect()->to(site_url('plans'))->with('success', 'Plan updated.');
     }
 
     public function delete(int $id)
     {
         authorize('platform.plan.delete');
         (new SubscriptionPlanModel())->delete($id);
-        return redirect()->to(site_url('platform/plans'))->with('success', 'Plan deleted.');
+        return redirect()->to(site_url('plans'))->with('success', 'Plan deleted.');
     }
 }

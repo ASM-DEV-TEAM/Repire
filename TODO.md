@@ -47,9 +47,9 @@
   - Compile `users.group_role` + per-branch `user_branches.permission_deltas` (`["+perm", "-perm"]`), enforcing **Minus (`-`) > Plus (`+`) & Base Role** and blocking `platform.admin.*` unless `is_root === 1`.
 - [x] **2.3** Create `app/Helpers/auth_helper.php` & Route Filters (`AuthFilter`, `TenantContextFilter`, `PermissionFilter`, `PlatformFilter`):
   - Implement `can()`, `cannot()`, `can_any()`, `can_all()`, `authorize()`, `in_role()`, `auth_user()`, `tenant_id()`, `branch_id()`.
-  - Support wide-case expressions in `can()` and `can:` route filter: exact slug, wildcard query (`can('inventory.*')`), OR (`|`), and AND (`&`).
+  - Support wide-case expressions in `can()` / `authorize()`: exact slug, wildcard query (`can('inventory.*')`), OR (`|`), and AND (`&`). All HTTP scope filters run globally via `$globals['before']` and `App\Filters\ControllerScope` (no route-level filter arrays).
 - [x] **2.4** Implement CLI command `php spark system:init` to create the **singleton root `super_admin`** (`is_root = 1`, `tenant_id = NULL`), hard-blocking creation of any second root `super_admin`, plus `php spark auth:permissions` matrix inspector.
-- [x] **2.5** Build **Email-Only Login / Logout** (`email` lowercase normalization, global uniqueness, rate limiting) and **Active Branch Switcher** (`POST /app/branch/switch`).
+- [x] **2.5** Build **Email-Only Login / Logout** (`email` lowercase normalization, global uniqueness, rate limiting) and **Active Branch Switcher** (`POST /branch/switch`).
 - [x] **2.6** Build **Tenant SaaS Self-Registration** (`GET/POST /register`):
   - Atomically creates `Tenant` + default `Main Branch` + default `Walk-in Customer` + default `Cash Drawer Account` + first user as `owner` (`is_tenant_owner = 1`).
 - [x] **2.7** Build **Dual Employee Onboarding** (Requirements 6 & 7):
@@ -60,14 +60,14 @@
 ---
 
 ## Phase 3: Platform Panel, Tenant Settings, Branches & People Directory
-- [x] **3.1** Build **Platform Admin Panel (`/platform/*`)**:
+- [x] **3.1** Build **Platform Admin Panel (`/tenants`, `/plans`)**:
   - Tenant management list, status toggle (`active` / `suspended`), enabled modules config, and read/support context switcher (`platform.tenant.*`).
   - Platform `admin` user management CRUD strictly restricted to singleton root `super_admin` (`platform.admin.*`).
-- [x] **3.2** Build **Tenant Organization, Branch & Staff UI (`/app/settings`, `/app/branches`, `/app/staff`)**:
+- [x] **3.2** Build **Tenant Organization, Branch & Staff UI (`/settings`, `/branches`, `/employee`)**:
   - Shop branding, tax rate, receipt footer, currency settings.
   - Multi-branch CRUD (`branches` / stock locations).
   - Staff & Invite management UI featuring visual per-branch `(+)` grant / `(-)` revoke permission delta toggles against the user's base `group_role`.
-- [x] **3.3** Build **People Directory (`/app/customers`, `/app/suppliers`)**:
+- [x] **3.3** Build **People Directory (`/customers`, `/suppliers`)**:
   - Tenant-shared customer search (by phone, name, tax ID) + quick modal creation for POS & Repair intake.
   - Supplier CRUD for spare parts & retail inventory purchasing.
 
@@ -168,7 +168,7 @@
 ---
 
 ## Phase 9: Dashboards, Reports & Dual-DB Production Hardening
-- [ ] **9.1** Build **AdminLTE 4 Branch & Owner Dashboard (`/app/dashboard`)**:
+- [ ] **9.1** Build **AdminLTE 4 Branch & Owner Dashboard (`/dashboard`)**:
   - Active repairs by status, overdue repairs, today's POS sales & repair revenue, cash shift status, and low-stock items widget.
   - Financial & Stock reports (Daily Sales & Repair Summary, Gross Profit from ledger cost snapshots, Stock Valuation per branch).
 - [ ] **9.2** Run full security & dual-database verification audit:

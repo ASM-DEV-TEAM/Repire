@@ -6,7 +6,7 @@ use CodeIgniter\Router\RouteCollection;
 
 /**
  * Inventory Hub Routes (`Modules\Inventory`)
- * Mounted under `/app/inventory` in Phase 5.
+ * Mounted under clean root URLs; scope enforced by global filters in Phase 5.
  *
  * @var RouteCollection $routes
  */

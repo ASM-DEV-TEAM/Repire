@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Controllers;
+namespace App\Controllers\Auth;
 
+use App\Controllers\BaseController;
 use App\Exceptions\DomainException;
-use App\Services\AuthService;
 use Config\Services;
 
 class InviteController extends BaseController
@@ -24,10 +24,10 @@ class InviteController extends BaseController
         }
 
         return view('auth/invite', [
-            'pageTitle'    => 'Accept Invitation',
-            'cardSize'     => 'md',
-            'token'        => $token,
-            'pending'      => $pending,
+            'pageTitle' => 'Accept Invitation',
+            'cardSize'  => 'md',
+            'token'     => $token,
+            'pending'   => $pending,
         ]);
     }
 

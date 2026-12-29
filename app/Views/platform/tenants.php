@@ -8,7 +8,7 @@
 <td><?= esc($t['slug']) ?></td>
 <td><?= esc($t['status']) ?></td>
 <td>
-<form method="post" action="<?= esc(site_url('platform/tenants/'.$t['id'].'/plan'), 'attr') ?>" class="d-flex gap-1">
+<form method="post" action="<?= esc(site_url('tenants/'.$t['id'].'/plan'), 'attr') ?>" class="d-flex gap-1">
 <?= csrf_field() ?>
 <input name="plan_code" class="form-control form-control-sm" placeholder="plan" style="width:90px">
 <input name="branch_limit" type="number" class="form-control form-control-sm" placeholder="branches" style="width:90px">
@@ -17,7 +17,7 @@
 <button class="btn btn-sm btn-primary">Set</button>
 </form>
 </td>
-<td><form method="post" action="<?= esc(site_url('platform/tenants/'.$t['id'].'/toggle'), 'attr') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-outline-secondary">Toggle</button></form></td>
+<td><form method="post" action="<?= esc(site_url('tenants/'.$t['id'].'/toggle'), 'attr') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-outline-secondary">Toggle</button></form></td>
 </tr>
 <?php endforeach; ?>
 </tbody></table></div></div>

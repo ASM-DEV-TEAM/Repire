@@ -101,7 +101,7 @@ $platformMode = $isPlatformScope ?? false;
                 </div>
             </li>
             <li>
-                <a href="<?= esc(site_url($platformMode ? 'platform/dashboard' : 'app/dashboard'), 'attr') ?>" class="dropdown-item rounded">
+                <a href="<?= esc(site_url('dashboard'), 'attr') ?>" class="dropdown-item rounded">
                     <i class="bi bi-speedometer2 me-2"></i>Dashboard
                 </a>
             </li>

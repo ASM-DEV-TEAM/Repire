@@ -25,12 +25,12 @@
                                     <td><?= esc((string) ($member['group_role'] ?? '')) ?></td>
                                     <td><?= esc((string) ($member['status'] ?? '')) ?></td>
                                     <td class="text-end">
-                                        <a href="<?= esc(site_url('app/employee/' . $member['id'] . '/edit')) ?>" class="btn btn-sm btn-secondary">Edit</a>
-                                        <form method="post" action="<?= esc(site_url('app/employee/' . $member['id'] . '/suspend')) ?>" style="display:inline">
+                                        <a href="<?= esc(site_url('employee/' . $member['id'] . '/edit')) ?>" class="btn btn-sm btn-secondary">Edit</a>
+                                        <form method="post" action="<?= esc(site_url('employee/' . $member['id'] . '/suspend')) ?>" style="display:inline">
                                             <?= csrf_field() ?>
                                             <button class="btn btn-sm btn-warning">Suspend</button>
                                         </form>
-                                        <form method="post" action="<?= esc(site_url('app/employee/' . $member['id'] . '/delete')) ?>" style="display:inline" onsubmit="return confirm('Delete?')">
+                                        <form method="post" action="<?= esc(site_url('employee/' . $member['id'] . '/delete')) ?>" style="display:inline" onsubmit="return confirm('Delete?')">
                                             <?= csrf_field() ?>
                                             <button class="btn btn-sm btn-danger">Delete</button>
                                         </form>
@@ -49,7 +49,7 @@
         <div class="card shadow-sm">
             <div class="card-body">
                 <h3 class="h6 mb-3">Create Staff Member Directly</h3>
-                <form action="<?= esc(site_url('app/employee'), 'attr') ?>" method="post" class="vstack gap-2">
+                <form action="<?= esc(site_url('employee'), 'attr') ?>" method="post" class="vstack gap-2">
                     <?= csrf_field() ?>
                     <input type="text" name="full_name" class="form-control form-control-sm" placeholder="Full name">
                     <input type="email" name="email" class="form-control form-control-sm" placeholder="Email" required>
@@ -94,7 +94,7 @@
                         <div class="text-break"><?= esc((string) session()->getFlashdata('invite_url')) ?></div>
                     </div>
                 <?php endif; ?>
-                <form action="<?= esc(site_url('app/employee/invites'), 'attr') ?>" method="post" class="vstack gap-2">
+                <form action="<?= esc(site_url('employee/invites'), 'attr') ?>" method="post" class="vstack gap-2">
                     <?= csrf_field() ?>
                     <input type="email" name="email" class="form-control form-control-sm" placeholder="Locked email (optional)">
                     <select name="group_role" class="form-select form-select-sm" required>

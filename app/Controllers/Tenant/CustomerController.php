@@ -1,7 +1,9 @@
 <?php
 declare(strict_types=1);
 
-namespace App\Controllers;
+namespace App\Controllers\Tenant;
+
+use App\Controllers\BaseController;
 
 use App\Models\CustomerModel;
 use Config\Services;
@@ -53,7 +55,7 @@ class CustomerController extends BaseController
             'address'   => (string) $this->request->getPost('address'),
             'notes'     => (string) $this->request->getPost('notes'),
         ]);
-        return redirect()->to(site_url('app/customers'))->with('success', lang('Customers.messages.created'));
+        return redirect()->to(site_url('customers'))->with('success', lang('Customers.messages.created'));
     }
 
     public function edit(int $id)
@@ -62,7 +64,7 @@ class CustomerController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $customer = (new CustomerModel())->forTenant($tenantId)->find($id);
         if (! is_array($customer)) {
-            return redirect()->to(site_url('app/customers'))->with('error', lang('Customers.messages.not_found'));
+            return redirect()->to(site_url('customers'))->with('error', lang('Customers.messages.not_found'));
         }
         return view('customers/form', array_merge($this->adminContextData(), [
             'pageTitle' => lang('Customers.edit'),
@@ -76,7 +78,7 @@ class CustomerController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $customer = (new CustomerModel())->forTenant($tenantId)->find($id);
         if (! is_array($customer)) {
-            return redirect()->to(site_url('app/customers'))->with('error', lang('Customers.messages.not_found'));
+            return redirect()->to(site_url('customers'))->with('error', lang('Customers.messages.not_found'));
         }
         $name = trim((string) $this->request->getPost('full_name'));
         if ($name === '' || strlen($name) > 150) {
@@ -90,7 +92,7 @@ class CustomerController extends BaseController
             'address'   => (string) $this->request->getPost('address'),
             'notes'     => (string) $this->request->getPost('notes'),
         ]);
-        return redirect()->to(site_url('app/customers'))->with('success', lang('Customers.messages.updated'));
+        return redirect()->to(site_url('customers'))->with('success', lang('Customers.messages.updated'));
     }
 
     public function delete(int $id)
@@ -99,9 +101,9 @@ class CustomerController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $customer = (new CustomerModel())->forTenant($tenantId)->find($id);
         if (! is_array($customer)) {
-            return redirect()->to(site_url('app/customers'))->with('error', lang('Customers.messages.not_found'));
+            return redirect()->to(site_url('customers'))->with('error', lang('Customers.messages.not_found'));
         }
         (new CustomerModel())->forTenant($tenantId)->delete($id);
-        return redirect()->to(site_url('app/customers'))->with('success', lang('Customers.messages.deleted'));
+        return redirect()->to(site_url('customers'))->with('success', lang('Customers.messages.deleted'));
     }
 }

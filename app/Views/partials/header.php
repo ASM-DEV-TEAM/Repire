@@ -20,7 +20,7 @@ $platformMode = $isPlatformScope ?? false;
                 <i class="bi bi-list fs-4"></i>
             </a>
 
-            <a href="<?= esc(site_url($platformMode ? 'platform/dashboard' : 'app/dashboard'), 'attr') ?>"
+            <a href="<?= esc(site_url('dashboard'), 'attr') ?>"
                class="navbar-brand m-0 me-3 d-lg-none fw-semibold text-decoration-none">
                 <span class="brand-badge-icon me-1">
                     <i class="bi bi-tools"></i>

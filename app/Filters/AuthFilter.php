@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Filters;
 
 use CodeIgniter\Filters\FilterInterface;
+use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
 use Config\Auth;
 use Config\Services;
 
 /**
- * Resolves the session user into ContextService and blocks anonymous requests.
+ * Global authentication filter:
+ * - Passively hydrates ContextService on `Auth\*` and `Guest\*` controllers without requiring login.
+ * - Requires an active authenticated session on every other controller and closure (fail-closed).
  */
 final class AuthFilter implements FilterInterface
 {
@@ -22,9 +25,16 @@ final class AuthFilter implements FilterInterface
             return null;
         }
 
-        $userId = session()->get(config(Auth::class)->sessionUserKey);
+        $allowAnonymous = ControllerScope::isUnauthenticatedAllowed();
+        $userId         = session()->get(config(Auth::class)->sessionUserKey);
+
         if (! is_numeric($userId)) {
-            $this->storeIntendedUrl();
+            if ($allowAnonymous) {
+                return null;
+            }
+
+            $this->storeIntendedUrl($request);
+
             return redirect()->to(site_url('login'))->with('error', 'Please sign in to continue.');
         }
 
@@ -34,7 +44,12 @@ final class AuthFilter implements FilterInterface
             $auth->logout();
             session()->regenerate(true);
 
-            $this->storeIntendedUrl();
+            if ($allowAnonymous) {
+                return null;
+            }
+
+            $this->storeIntendedUrl($request);
+
             return redirect()->to(site_url('login'))->with('error', 'Your session has expired or your account is inactive.');
         }
 
@@ -43,18 +58,26 @@ final class AuthFilter implements FilterInterface
         return null;
     }
 
-    private function storeIntendedUrl(): void
-    {
-        $request = \Config\Services::request();
-        $path = trim($request->getUri()->getPath(), '/');
-        if ($path === '' || $path === 'login') {
-            return;
-        }
-        session()->set('intended_url', '/' . $path);
-    }
-
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)
     {
         return null;
+    }
+
+    private function storeIntendedUrl(RequestInterface $request): void
+    {
+        if (strtoupper($request->getMethod()) !== 'GET') {
+            return;
+        }
+
+        $rawPath = $request instanceof IncomingRequest
+            ? $request->getPath()
+            : $request->getUri()->getPath();
+
+        $path = trim($rawPath, '/');
+        if ($path === '' || $path === 'login') {
+            return;
+        }
+
+        session()->set('intended_url', '/' . $path);
     }
 }

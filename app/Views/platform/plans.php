@@ -1,7 +1,7 @@
 <?= $this->extend('layouts/adminlte') ?>
 <?= $this->section('content') ?>
 <div class="card mb-3"><div class="card-body">
-<form method="post" action="<?= esc(site_url('platform/plans'), 'attr') ?>" class="row g-2">
+<form method="post" action="<?= esc(site_url('plans'), 'attr') ?>" class="row g-2">
 <?= csrf_field() ?>
 <input class="form-control col" name="code" placeholder="code">
 <input class="form-control col" name="name" placeholder="name">
@@ -27,7 +27,7 @@
 <td><?= esc((string)$p['staff_limit']) ?></td>
 <td><?= esc((string)$p['price_cents']) ?></td>
 <td>
-<form method="post" action="<?= esc(site_url('platform/plans/'.$p['id'].'/delete'), 'attr') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-danger">Delete</button></form>
+<form method="post" action="<?= esc(site_url('plans/'.$p['id'].'/delete'), 'attr') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-danger">Delete</button></form>
 </td>
 </tr>
 <?php endforeach; ?>

@@ -6,7 +6,7 @@ use CodeIgniter\Router\RouteCollection;
 
 /**
  * POS Module Routes (`Modules\POS`)
- * Mounted under `/app/pos` in Phase 8.
+ * Mounted under clean root URLs; scope enforced by global filters in Phase 8.
  *
  * @var RouteCollection $routes
  */

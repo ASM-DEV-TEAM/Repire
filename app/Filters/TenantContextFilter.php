@@ -10,12 +10,17 @@ use CodeIgniter\HTTP\ResponseInterface;
 use Config\Services;
 
 /**
- * Ensures a valid tenant context is active for `/app/*` backoffice routes.
+ * Global filter enforcing active tenant context on `App\Controllers\Tenant\*`
+ * and non-Guest `Modules\*\Controllers\*`.
  */
 final class TenantContextFilter implements FilterInterface
 {
     public function before(RequestInterface $request, $arguments = null)
     {
+        if (! ControllerScope::isTenant()) {
+            return null;
+        }
+
         $context = Services::context();
 
         if ($context->user() === null) {

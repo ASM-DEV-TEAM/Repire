@@ -4,7 +4,7 @@
 <div class="card">
   <div class="card-header"><h3 class="card-title"><?= esc($pageTitle) ?></h3></div>
   <div class="card-body">
-    <form method="post" action="<?= esc($supplier ? site_url('app/suppliers/' . $supplier['id']) : site_url('app/suppliers')) ?>">
+    <form method="post" action="<?= esc($supplier ? site_url('suppliers/' . $supplier['id']) : site_url('suppliers')) ?>">
       <?= csrf_field() ?>
       <div class="mb-3">
         <label class="form-label"><?= esc(lang('Suppliers.fields.company_name')) ?></label>
@@ -31,7 +31,7 @@
         <textarea name="address" class="form-control"><?= esc($supplier['address'] ?? '') ?></textarea>
       </div>
       <button type="submit" class="btn btn-primary"><?= esc(lang('Suppliers.actions.save')) ?></button>
-      <a href="<?= esc(site_url('app/suppliers')) ?>" class="btn btn-secondary"><?= esc(lang('Suppliers.actions.cancel')) ?></a>
+      <a href="<?= esc(site_url('suppliers')) ?>" class="btn btn-secondary"><?= esc(lang('Suppliers.actions.cancel')) ?></a>
     </form>
   </div>
 </div>

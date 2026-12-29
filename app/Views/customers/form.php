@@ -4,7 +4,7 @@
 <div class="card">
   <div class="card-header"><h3 class="card-title"><?= esc($pageTitle) ?></h3></div>
   <div class="card-body">
-    <form method="post" action="<?= esc($customer ? site_url('app/customers/' . $customer['id']) : site_url('app/customers')) ?>">
+    <form method="post" action="<?= esc($customer ? site_url('customers/' . $customer['id']) : site_url('customers')) ?>">
       <?= csrf_field() ?>
       <?php if ($customer): ?><input type="hidden" name="_method" value="PUT"><?php endif; ?>
       <div class="mb-3">
@@ -32,7 +32,7 @@
         <textarea name="notes" class="form-control"><?= esc($customer['notes'] ?? '') ?></textarea>
       </div>
       <button type="submit" class="btn btn-primary"><?= esc(lang('Customers.actions.save')) ?></button>
-      <a href="<?= esc(site_url('app/customers')) ?>" class="btn btn-secondary"><?= esc(lang('Customers.actions.cancel')) ?></a>
+      <a href="<?= esc(site_url('customers')) ?>" class="btn btn-secondary"><?= esc(lang('Customers.actions.cancel')) ?></a>
     </form>
   </div>
 </div>

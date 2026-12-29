@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace App\Controllers;
+namespace App\Controllers\Auth;
 
-use App\Services\AuthService;
+use App\Controllers\BaseController;
+use CodeIgniter\HTTP\RedirectResponse;
 use Config\Services;
 
 class AuthController extends BaseController
@@ -15,8 +16,10 @@ class AuthController extends BaseController
             $intended = session()->get('intended_url');
             if (is_string($intended) && $intended !== '') {
                 session()->remove('intended_url');
+
                 return redirect()->to($intended);
             }
+
             return redirect()->to($this->destination());
         }
 
@@ -26,12 +29,12 @@ class AuthController extends BaseController
         ]);
     }
 
-    public function attempt(): \CodeIgniter\HTTP\RedirectResponse
+    public function attempt(): RedirectResponse
     {
         $email    = (string) $this->request->getPost('email');
         $password = (string) $this->request->getPost('password');
 
-        $validation = \Config\Services::validation();
+        $validation = Services::validation();
         $validation->setRules([
             'email'    => 'required|valid_email',
             'password' => 'required',
@@ -54,18 +57,21 @@ class AuthController extends BaseController
         session()->regenerate(true);
         Services::auth()->loginUser($result['user']);
 
+        $welcomeName = (string) (is_array($result['user']) ? ($result['user']['full_name'] ?? $result['user']['email'] ?? '') : '');
+
         $intended = session()->get('intended_url');
         if (is_string($intended) && $intended !== '') {
             session()->remove('intended_url');
+
             return redirect()->to($intended)
-                ->with('success', 'Welcome back, ' . (string) (is_array($result['user']) ? ($result['user']['full_name'] ?? $result['user']['email'] ?? '') : ''));
+                ->with('success', 'Welcome back, ' . $welcomeName);
         }
 
         return redirect()->to($this->destination())
-            ->with('success', 'Welcome back, ' . (string) (is_array($result['user']) ? ($result['user']['full_name'] ?? $result['user']['email'] ?? '') : ''));
+            ->with('success', 'Welcome back, ' . $welcomeName);
     }
 
-    public function logout(): \CodeIgniter\HTTP\RedirectResponse
+    public function logout(): RedirectResponse
     {
         Services::auth()->logout();
         session()->regenerate(true);
@@ -76,8 +82,6 @@ class AuthController extends BaseController
 
     private function destination(): string
     {
-        $context = Services::context();
-
         return site_url('dashboard');
     }
 }
