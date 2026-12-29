@@ -85,17 +85,17 @@ final class Phase0FoundationTest extends CIUnitTestCase
         $moduleRouteFiles = glob(APPPATH . 'Modules/*/Config/Routes.php') ?: [];
         sort($moduleRouteFiles, SORT_STRING);
 
-        $this->assertCount(4, $moduleRouteFiles);
+        $this->assertCount(3, $moduleRouteFiles);
 
         $modules = array_map(
             static fn (string $path): string => basename(dirname($path, 2)),
             $moduleRouteFiles
         );
 
-        $this->assertSame(['Accounting', 'Inventory', 'POS', 'Repair'], $modules);
+        $this->assertSame(['Inventory', 'POS', 'Repair'], $modules);
 
         $moduleEventFiles = glob(APPPATH . 'Modules/*/Config/Events.php') ?: [];
-        $this->assertCount(4, $moduleEventFiles);
+        $this->assertCount(3, $moduleEventFiles);
     }
 
     public function testAdminlteLayoutComposesFiveSeparatedPartials(): void
@@ -193,8 +193,10 @@ final class Phase0FoundationTest extends CIUnitTestCase
             'brandName' => 'Repire Demo Shop',
         ], ['saveData' => false]) ?: '';
 
-        $this->assertStringContainsString('repire-public-shell', $publicHtml);
-        $this->assertStringContainsString('repire-public-card--md', $publicHtml);
+        $this->assertStringContainsString('login-page', $publicHtml);
+        $this->assertStringContainsString('login-box', $publicHtml);
+        $this->assertStringContainsString('card-outline card-primary', $publicHtml);
+        $this->assertStringContainsString('repire-public-box--md', $publicHtml);
         $this->assertStringContainsString('Repire Demo Shop', $publicHtml);
 
         $printHtml = view('layouts/print', [

@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Clean Centered Public Layout (`app/Views/layouts/public.php`)
+ * Public/Auth Layout (`app/Views/layouts/public.php`)
+ * Native AdminLTE 4 login/register card baseline (v4.10.5), adapted for Repire.
  * Used for Login, Tenant Self-Registration, Staff Invite Acceptance, and Public Repair Tracking.
  *
  * @var string|null $pageTitle
@@ -29,29 +30,25 @@ $brand     = $brandName ?? 'Repire';
     <link rel="stylesheet" href="<?= esc(base_url('assets/css/repire.css'), 'attr') ?>">
     <?= $this->renderSection('styles') ?>
 </head>
-<body class="bg-body-tertiary">
-<div class="repire-public-shell">
-    <div class="container">
-        <div class="text-center mb-4">
-            <a href="<?= esc(site_url('/'), 'attr') ?>" class="text-decoration-none text-dark d-inline-flex align-items-center gap-2">
+<body class="login-page bg-body-secondary repire-public-page">
+<div class="login-box repire-public-box repire-public-box--<?= esc($size, 'attr') ?>">
+    <div class="card card-outline card-primary shadow-sm">
+        <div class="card-header text-center py-3">
+            <a href="<?= esc(site_url('/'), 'attr') ?>" class="link-dark text-decoration-none d-inline-flex align-items-center gap-2 justify-content-center">
                 <span class="brand-badge-icon shadow-sm">
-                    <i class="bi bi-tools"></i>
+                    <i class="bi bi-tools" aria-hidden="true"></i>
                 </span>
-                <span class="fs-4 fw-bold tracking-tight"><?= esc($brand) ?></span>
+                <span class="fs-3 fw-bold"><?= esc($brand) ?></span>
             </a>
         </div>
-
-        <div class="card shadow-sm repire-public-card repire-public-card--<?= esc($size, 'attr') ?>">
-            <div class="card-body p-4">
-                <?= $this->include('partials/flash') ?>
-                <?= $this->renderSection('content') ?>
-            </div>
+        <div class="card-body login-card-body p-4">
+            <?= $this->include('partials/flash') ?>
+            <?= $this->renderSection('content') ?>
         </div>
-
-        <p class="text-center text-body-secondary small mt-4 mb-0">
-            Powered by <strong>Repire</strong> &mdash; Repair Shop &amp; POS Management
-        </p>
     </div>
+    <p class="text-center text-body-secondary small mt-3 mb-0">
+        Powered by <strong>Repire</strong> &mdash; Repair Shop &amp; POS Management
+    </p>
 </div>
 
 <script src="<?= esc(base_url('assets/adminlte/js/bootstrap.bundle.min.js'), 'attr') ?>"></script>

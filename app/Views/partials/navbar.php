@@ -90,7 +90,7 @@ $platformMode = $isPlatformScope ?? false;
             <span class="badge rounded-pill text-bg-secondary text-uppercase"><?= esc($userRole) ?></span>
             <span class="d-none d-md-inline fw-medium text-body"><?= esc($userName) ?></span>
         </a>
-        <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2" style="min-width: 230px;">
+        <ul class="dropdown-menu dropdown-menu-end shadow border-0 p-2 repire-user-menu">
             <li class="px-2 py-2 border-bottom mb-2">
                 <div class="fw-semibold text-truncate"><?= esc($userName) ?></div>
                 <?php if ($userEmail !== ''): ?>

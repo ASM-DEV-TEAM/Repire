@@ -1,27 +1,57 @@
 <?= $this->extend('layouts/public') ?>
 
 <?= $this->section('content') ?>
-<h1 class="h4 fw-bold mb-1">Sign In</h1>
-<p class="text-body-secondary small mb-4">Use your email and password to access Repire.</p>
+<p class="login-box-msg text-body-secondary">Sign in to start your session</p>
 
-<form action="<?= esc(site_url('login'), 'attr') ?>" method="post" class="vstack gap-3">
+<form action="<?= esc(site_url('login'), 'attr') ?>" method="post" novalidate>
     <?= csrf_field() ?>
 
-    <div>
-        <label class="form-label fw-semibold small" for="login-email">Email</label>
-        <input id="login-email" type="email" name="email" value="<?= esc((string) old('email'), 'attr') ?>" class="form-control" autocomplete="email" required>
+    <div class="mb-3">
+        <label class="form-label" for="login-email">Email</label>
+        <div class="input-group">
+            <input
+                id="login-email"
+                type="email"
+                name="email"
+                value="<?= esc((string) old('email'), 'attr') ?>"
+                class="form-control"
+                placeholder="name@example.com"
+                autocomplete="email"
+                required
+            >
+            <span class="input-group-text">
+                <i class="bi bi-envelope" aria-hidden="true"></i>
+            </span>
+        </div>
     </div>
 
-    <div>
-        <label class="form-label fw-semibold small" for="login-password">Password</label>
-        <input id="login-password" type="password" name="password" class="form-control" autocomplete="current-password" required>
+    <div class="mb-3">
+        <label class="form-label" for="login-password">Password</label>
+        <div class="input-group">
+            <input
+                id="login-password"
+                type="password"
+                name="password"
+                class="form-control"
+                placeholder="Password"
+                autocomplete="current-password"
+                required
+            >
+            <span class="input-group-text">
+                <i class="bi bi-lock-fill" aria-hidden="true"></i>
+            </span>
+        </div>
     </div>
 
-    <button type="submit" class="btn btn-primary w-100">Sign In</button>
+    <div class="d-grid gap-2 mt-4">
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Sign In
+        </button>
+    </div>
 </form>
 
-<div class="text-center mt-4 small text-body-secondary">
+<p class="mb-0 mt-4 text-center small text-body-secondary">
     New organization?
-    <a href="<?= esc(site_url('register'), 'attr') ?>" class="fw-semibold text-decoration-none">Create one</a>
-</div>
+    <a href="<?= esc(site_url('register'), 'attr') ?>" class="link-primary text-decoration-none fw-semibold">Create one</a>
+</p>
 <?= $this->endSection() ?>

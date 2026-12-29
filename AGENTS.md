@@ -17,7 +17,7 @@ Every AI coding agent and human developer working in this repository MUST read a
    - Business modules NEVER import or call each other directly. They communicate exclusively through **Core Kernel Pipes** (`app/Events/*` and `app/Contracts/*`).
 3. **Plain Text, Explicit Config, Zero Magic Bloat**:
    - Strict typing everywhere: every PHP file MUST begin with `declare(strict_types=1);`.
-   - No heavy frontend SPA frameworks (React/Vue/Angular). Use **server-rendered AdminLTE 4 (Bootstrap 5)** + clean, progressive vanilla ES6 JavaScript modules where interactive speed matters (e.g., POS barcode cart, part autocomplete).
+   - No heavy frontend SPA frameworks (React/Vue/Angular). Use **native server-rendered AdminLTE 4 (Bootstrap 5)** components/examples as the UI baseline + clean, progressive vanilla ES6 JavaScript modules where interactive speed matters (e.g., POS barcode cart, part autocomplete).
    - No bloated third-party RBAC/HMVC packages when 50 lines of clean native CodeIgniter 4 code solves the problem transparently.
 
 ---
@@ -151,10 +151,13 @@ app/Modules/<Module>/
 1. **Email-Only Authentication**:
    - Login uses **`email` + `password` only** (no `username` login).
    - Always normalize emails with `strtolower(trim($email))` before querying or saving. `users.email` is globally `UNIQUE`.
-2. **Single Infra Config (`app/Config/Auth.php`)**:
-   - Developers MUST register all system permissions in `Config\Auth::$permissions` and all base role flag sets in `Config\Auth::$groupRoles`.
+2. **Permission Catalog (Core + Module-Owned) & Core Role Defaults**:
+   - **Core permissions** are declared in `app/Config/Permissions.php` (same structure as module fragments) and include platform/core infra permissions (`platform.*`, `settings.*`, `branches.*`, `employee.*`, `customers.*`, `suppliers.*`, `accounting.*`).
+   - **Business-module permissions are module-owned**: each business module declares its permission list in `app/Modules/<Module>/Config/Permissions.php` (return `list<string>`). `Config\Auth` scans core + module fragments at runtime and composes the single effective catalog (`$permissions`).
+   - **Module ownership rule**: a module fragment may declare only permissions with its own lowercase prefix (e.g. `app/Modules/Inventory/Config/Permissions.php` -> `inventory.*`). No duplicate permission codes across core/modules.
+   - **`groupRoles[]` defaults remain core-owned** in `app/Config/Auth.php` (`$groupRoles`, dev-defined cross-module role policy). Role permission patterns must resolve against the composed catalog.
    - **Never store permission catalogs or role definitions in database tables.**
-   - Permission code convention: **`<module>.<resource_or_action>.<verb>`** (3-segment dot hierarchy, e.g., `repair.ticket.create`, `inventory.stock.consume`, `pos.sale.suspend`, `accounting.ledger.view`).
+   - Permission code convention: **lowercase dot notation** (`module.action` or `module.resource.action`, e.g., `settings.view`, `repair.ticket.create`, `inventory.stock.consume`, `pos.sale.suspend`, `accounting.ledger.view`).
 3. **Single `group_role` + Per-Branch `(+,-)` Permission Deltas**:
    - `users.group_role` holds the user's primary role slug (e.g., `'technician'`).
    - `user_branches.permission_deltas` (`TEXT` JSON, `NULL` when unmodified) stores only per-branch exceptions using Unix `chmod`-style signed strings:
@@ -205,11 +208,16 @@ app/Modules/<Module>/
    - Repire-owned CSS and JS MUST stay outside the vendor tree under `public/assets/css/repire.css` and `public/assets/js/repire.js` (referenced as `assets/css/repire.css` and `assets/js/repire.js`), so clean vendor replacements never touch application assets.
    - Top navbar MUST display the **Active Branch Switcher** (for users with >1 branch), Quick Action shortcuts (`+ Repair Ticket`, `POS Register`), and User Profile.
    - Sidebar navigation items MUST be wrapped in `<?php if (can('...')): ?>` checks so unauthorized modules/actions never clutter the screen.
-2. **Security Defaults**:
+2. **Native AdminLTE 4 First + Example Pages + Recommended Dependencies (Hard Rule)**:
+   - Screens MUST use **native AdminLTE 4 components/layouts** (cards, forms, tables, modals, alerts, badges, small-box/info-box, navbar/sidebar) rather than custom or third-party UI frameworks.
+   - For every new screen, start from the **closest official AdminLTE 4 example page** (matching the vendored `4.10.5` stack) and keep its markup structure as the baseline; then adapt labels/data/routes and wrap actions with `can(...)` / `authorize(...)`.
+   - Frontend dependencies/plugins MUST be limited to those **used/recommended by AdminLTE 4 for the chosen component/example** (Bootstrap 5 bundle, Bootstrap Icons, and optional official example plugins such as OverlayScrollbars/Chart.js/DataTables only when required). Any added dependency MUST be vendored offline under `public/assets/adminlte/` with upstream license/map files and synchronized guards in `tests/feature/FrontendAssetsTest.php`; CDN loading is forbidden.
+   - Repire-specific CSS/JS overrides MUST remain in `public/assets/css/repire.css` and `public/assets/js/repire.js` — never edit vendor files.
+3. **Security Defaults**:
    - Escape all dynamic output in Views using `esc($value)`.
    - Keep CI4 CSRF protection enabled on all `POST`/`PUT`/`PATCH`/`DELETE` forms and AJAX headers (`X-CSRF-TOKEN`).
    - Hash passwords with `password_hash($plain, PASSWORD_DEFAULT)` and verify with `password_verify()`. Hash invite tokens (`hash('sha256', $rawToken)`) before storing in DB.
-3. **Testing & CLI Verification**:
+4. **Testing & CLI Verification**:
    - Every new feature or bug fix MUST include PHPUnit tests running against SQLite `:memory:`:
      - Cross-tenant isolation tests (Tenant A cannot read/mutate Tenant B records).
      - Permission matrix & `(+,-)` branch delta tests.

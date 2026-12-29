@@ -5,128 +5,40 @@ declare(strict_types=1);
 namespace Config;
 
 use CodeIgniter\Config\BaseConfig;
+use RuntimeException;
 
 /**
- * Single source of truth for authentication settings, the permission catalog
- * and infra role presets.
+ * Authentication settings and core role presets.
+ *
+ * Permission catalog is runtime-composed:
+ * - Core permissions: app/Config/Permissions.php
+ * - Module permissions: app/Modules/<Module>/Config/Permissions.php
+ *
+ * groupRoles[].permissions[] are core defaults and may reference any pattern
+ * present in the composed catalog.
  */
 class Auth extends BaseConfig
 {
-    /**
-     * Maximum failed attempts per email + IP bucket.
-     */
+    /** Maximum failed attempts per email + IP bucket. */
     public int $loginMaxAttempts = 5;
 
-    /**
-     * Rolling token-bucket window in seconds for login throttling.
-     */
+    /** Rolling token-bucket window in seconds for login throttling. */
     public int $loginLockoutSeconds = 60;
 
-    /**
-     * Default invite link lifetime in hours.
-     */
+    /** Default invite link lifetime in hours. */
     public int $inviteTtlHours = 72;
 
-    /**
-     * Session keys used by AuthService.
-     */
+    /** Session keys used by AuthService. */
     public string $sessionUserKey = 'auth_user_id';
     public string $sessionBranchKey = 'active_branch_id';
 
     /**
-     * Full 3-level permission catalog (`module.resource.action`).
+     * Full permission catalog (lowercase dot notation).
+     * Populated from core + module-owned fragments.
      *
      * @var list<string>
      */
-    public array $permissions = [
-        // Platform scope (tenant_id IS NULL)
-        'platform.tenant.view',
-        'platform.tenant.create',
-        'platform.tenant.suspend',
-        'platform.tenant.support',
-        'platform.plan.view',
-        'platform.plan.create',
-        'platform.plan.update',
-        'platform.plan.delete',
-        'platform.admin.view',
-        'platform.admin.create',
-        'platform.admin.update',
-        'platform.admin.suspend',
-
-        // Tenant, branch, staff, people
-        'settings.view',
-        'settings.update',
-        'branches.view',
-        'branches.create',
-        'branches.update',
-        'employee.view',
-        'employee.create',
-        'employee.invite',
-        'employee.update',
-        'employee.suspend',
-        'employee.delete',
-        'customers.view',
-        'customers.create',
-        'customers.update',
-        'customers.delete',
-        'suppliers.view',
-        'suppliers.create',
-        'suppliers.update',
-        'suppliers.delete',
-
-        // Inventory hub
-        'inventory.item.view',
-        'inventory.item.create',
-        'inventory.item.update',
-        'inventory.item.cost_view',
-        'inventory.kit.manage',
-        'inventory.stock.view',
-        'inventory.stock.consume',
-        'inventory.stock.adjust',
-        'inventory.receiving.create',
-        'inventory.transfer.create',
-        'inventory.transfer.receive',
-        'inventory.ledger.view',
-
-        // Accounting hub
-        'accounting.account.view',
-        'accounting.account.manage',
-        'accounting.shift.open',
-        'accounting.shift.close',
-        'accounting.shift.audit',
-        'accounting.payment.collect',
-        'accounting.payment.refund',
-        'accounting.expense.create',
-        'accounting.expense.approve',
-        'accounting.ledger.view',
-        'accounting.report.profit',
-
-        // Repair module
-        'repair.device.view',
-        'repair.device.manage',
-        'repair.ticket.view',
-        'repair.ticket.create',
-        'repair.ticket.update',
-        'repair.ticket.assign',
-        'repair.ticket.delete',
-        'repair.diagnostic.view',
-        'repair.diagnostic.record',
-        'repair.part.requisition',
-        'repair.part.return',
-        'repair.status.transition',
-        'repair.status.cancel',
-        'repair.price.override',
-        'repair.warranty.claim',
-
-        // POS module
-        'pos.sale.view',
-        'pos.sale.create',
-        'pos.sale.suspend',
-        'pos.sale.return',
-        'pos.sale.void',
-        'pos.discount.apply',
-        'pos.price.override',
-    ];
+    public array $permissions = [];
 
     /**
      * Base role presets.
@@ -199,9 +111,14 @@ class Auth extends BaseConfig
         ],
     ];
 
-    /**
-     * @return list<string>
-     */
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->permissions = $this->collectPermissions();
+    }
+
+    /** @return list<string> */
     public function platformPermissions(): array
     {
         return array_values(array_filter(
@@ -210,9 +127,7 @@ class Auth extends BaseConfig
         ));
     }
 
-    /**
-     * @return list<string>
-     */
+    /** @return list<string> */
     public function tenantPermissions(): array
     {
         return array_values(array_filter(
@@ -222,7 +137,7 @@ class Auth extends BaseConfig
     }
 
     /**
-     * Returns tenant staff role slugs (excludes owner and platform roles).
+     * Tenant staff role slugs (excludes owner and platform roles).
      *
      * @return list<string>
      */
@@ -237,5 +152,102 @@ class Auth extends BaseConfig
         }
 
         return $roles;
+    }
+
+    /** @return list<string> */
+    private function collectPermissions(): array
+    {
+        $catalog = [];
+        $seen    = [];
+
+        $this->appendPermissionFile($catalog, $seen, APPPATH . 'Config/Permissions.php');
+
+        foreach ($this->discoverModulePermissionFiles() as $module => $file) {
+            $this->appendPermissionFile($catalog, $seen, $file, strtolower($module));
+        }
+
+        return $catalog;
+    }
+
+    /**
+     * @param list<string>          $catalog
+     * @param array<string, string> $seen
+     */
+    private function appendPermissionFile(array &$catalog, array &$seen, string $file, ?string $moduleSlug = null): void
+    {
+        $permissions = require $file;
+        if (! is_array($permissions)) {
+            throw new RuntimeException(sprintf('Permission file must return an array: %s', $file));
+        }
+
+        foreach ($permissions as $permission) {
+            $this->assertPermission($permission, $file);
+            $this->assertUniquePermission($permission, $file, $seen);
+
+            if ($moduleSlug !== null) {
+                $this->assertModulePermissionOwnership($permission, $moduleSlug, $file);
+            }
+
+            $seen[$permission] = $file;
+            $catalog[]         = $permission;
+        }
+    }
+
+    /** @return array<string, string> module name => file path */
+    private function discoverModulePermissionFiles(): array
+    {
+        $files = glob(APPPATH . 'Modules/*/Config/Permissions.php') ?: [];
+        sort($files, SORT_STRING);
+
+        $discovered = [];
+        foreach ($files as $file) {
+            $module = basename(dirname($file, 2));
+            if ($module !== '' && $module !== '.' && $module !== '..') {
+                $discovered[$module] = $file;
+            }
+        }
+
+        return $discovered;
+    }
+
+    /** @param array<string, string> $seen */
+    private function assertUniquePermission(string $permission, string $source, array $seen): void
+    {
+        if (isset($seen[$permission])) {
+            throw new RuntimeException(sprintf(
+                'Duplicate permission "%s" in %s (already defined in %s).',
+                $permission,
+                $source,
+                $seen[$permission]
+            ));
+        }
+    }
+
+    private function assertPermission(mixed $permission, string $source): void
+    {
+        if (! is_string($permission) || preg_match('/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*){1,2}$/', $permission) !== 1) {
+            $label = is_string($permission) ? $permission : get_debug_type($permission);
+
+            throw new RuntimeException(sprintf(
+                'Invalid permission "%s" in %s. Expected lowercase dot notation (module.action or module.resource.action).',
+                $label,
+                $source
+            ));
+        }
+    }
+
+    private function assertModulePermissionOwnership(string $permission, string $moduleSlug, string $source): void
+    {
+        $prefix = $moduleSlug . '.';
+        if (str_starts_with($permission, $prefix)) {
+            return;
+        }
+
+        throw new RuntimeException(sprintf(
+            'Module permission "%s" in %s must start with "%s".',
+            $permission,
+            $source,
+            $prefix
+        ));
     }
 }

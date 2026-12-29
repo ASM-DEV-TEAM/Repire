@@ -63,9 +63,9 @@
 
 ## 3. Unified `app/Config/Auth.php` & Wildcard RBAC Engine
 
-### 3.1 Master Permission Catalog (`Config\Auth::$permissions`)
+### 3.1 Master Permission Catalog (Core + Module-Owned, composed by `Config\Auth`)
 
-All permission slugs use 3-level dot hierarchy: `<module>.<resource>.<action>`.
+Core permissions are declared in `app/Config/Permissions.php` (same structure as module fragments, includes `accounting.*` as core); business-module permissions are declared in `app/Modules/<Module>/Config/Permissions.php` and scanned at runtime into the effective catalog. Permission slugs use lowercase dot notation (`module.action` or `module.resource.action`).
 
 - **Platform (`platform.*` — restricted to `tenant_id IS NULL` users)**:
   - `platform.tenant.view`, `platform.tenant.create`, `platform.tenant.suspend`, `platform.tenant.support`
@@ -378,6 +378,8 @@ All runtime UI vendor assets are vendored offline under `public/assets/adminlte/
 - Source maps and upstream MIT license texts are preserved (`css/*.map`, `js/*.map`, `licenses/`).
 - Updating a vendor package is a clean replacement of the vendor tree, followed by updating `tests/feature/FrontendAssetsTest.php` version/file guards and re-verifying HTTP asset responses.
 - Sidebar navigation uses AdminLTE 4.10.x markup (`data-lte-toggle="treeview"` on the menu list, no `role="menu"` on the `<ul>`).
+- **Screen implementation rule (native AdminLTE 4 first)**: build every screen with native AdminLTE 4 components/layouts and use the **closest official AdminLTE 4 example page** (matching the vendored `4.10.5` stack) as the markup baseline, then adapt Repire labels/data/routes and permission guards.
+- **Dependency rule**: use only frontend dependencies/plugins **used or recommended by AdminLTE 4** for the chosen component/example (Bootstrap 5 bundle, Bootstrap Icons, optional example plugins such as OverlayScrollbars/Chart.js/DataTables when required). Any added dependency MUST be vendored offline under `public/assets/adminlte/` with upstream license and source-map files, with `tests/feature/FrontendAssetsTest.php` guards synchronized; CDN loading is forbidden.
 
 - **Public Routes**:
   - `GET/POST /login`, `POST /logout`
@@ -403,7 +405,7 @@ All runtime UI vendor assets are vendored offline under `public/assets/adminlte/
 ## 8. Unix-Style Spark CLI Commands
 
 - `php spark system:init` — Interactive/flag setup creating the **singleton root `super_admin`** (aborts if a root `super_admin` already exists).
-- `php spark auth:permissions` — Prints the complete `Config\Auth` permission catalog & `groupRoles` matrix in terminal.
+- `php spark auth:permissions` — Prints the complete composed permission catalog (core + module fragments) & `groupRoles` matrix in terminal.
 - `php spark events:list` — Lists all registered `App\Events\*` pipes and module subscribers.
 - `php spark ledger:verify` — Audits `stock_transactions` vs `branch_item_quantities` and `account_transactions` vs `accounts.balance_cents` across all tenants, reporting zero-drift health.
 

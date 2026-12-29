@@ -1,11 +1,127 @@
 <?= $this->extend('layouts/adminlte') ?>
 <?= $this->section('content') ?>
-<form method="post" action="<?= esc(site_url('settings'), 'attr') ?>" class="vstack gap-2">
-<?= csrf_field() ?>
-<input class="form-control" name="name" value="<?= esc($tenant['name']) ?>" placeholder="Shop name">
-<input class="form-control" name="currency_code" value="<?= esc($tenant['currency_code']) ?>" placeholder="Currency">
-<input class="form-control" name="tax_rate_bps" value="<?= esc((string)$tenant['tax_rate_bps']) ?>" placeholder="Tax rate bps">
-<input class="form-control" name="receipt_footer" value="<?= esc($tenant['settings_json']['receipt_footer'] ?? '') ?>" placeholder="Receipt footer">
-<button class="btn btn-primary">Save</button>
+<?php
+$tenantRow = is_array($tenant ?? null) ? $tenant : [];
+$settings  = is_array($tenantRow['settings_json'] ?? null) ? $tenantRow['settings_json'] : [];
+?>
+<form method="post" action="<?= esc(site_url('settings'), 'attr') ?>">
+    <?= csrf_field() ?>
+    <div class="row g-3">
+        <!-- Left rail (AdminLTE settings example baseline) -->
+        <div class="col-md-3">
+            <div class="list-group list-group-flush nav nav-pills flex-column" id="settings-nav" role="tablist" aria-orientation="vertical">
+                <a
+                    href="#settings-profile"
+                    class="list-group-item list-group-item-action active"
+                    id="settings-profile-tab"
+                    data-bs-toggle="pill"
+                    role="tab"
+                    aria-controls="settings-profile"
+                    aria-selected="true"
+                >
+                    <i class="bi bi-shop me-2" aria-hidden="true"></i>Shop Profile
+                </a>
+                <a
+                    href="#settings-receipt"
+                    class="list-group-item list-group-item-action"
+                    id="settings-receipt-tab"
+                    data-bs-toggle="pill"
+                    role="tab"
+                    aria-controls="settings-receipt"
+                    aria-selected="false"
+                >
+                    <i class="bi bi-receipt me-2" aria-hidden="true"></i>Receipt &amp; Tax
+                </a>
+            </div>
+        </div>
+
+        <!-- Tab content -->
+        <div class="col-md-9">
+            <div class="tab-content" id="settings-tab-content">
+                <div class="tab-pane fade show active" id="settings-profile" role="tabpanel" aria-labelledby="settings-profile-tab" tabindex="0">
+                    <div class="card card-primary card-outline">
+                        <div class="card-header">
+                            <h3 class="card-title">Shop Profile</h3>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-body-secondary">Basic organization details used across the workspace.</p>
+                            <div class="row g-3">
+                                <div class="col-md-8">
+                                    <label class="form-label" for="settings-name">Shop name</label>
+                                    <input
+                                        id="settings-name"
+                                        type="text"
+                                        class="form-control"
+                                        name="name"
+                                        value="<?= esc((string) old('name', (string) ($tenantRow['name'] ?? '')), 'attr') ?>"
+                                        maxlength="150"
+                                        required
+                                    >
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="settings-currency">Currency code</label>
+                                    <input
+                                        id="settings-currency"
+                                        type="text"
+                                        class="form-control"
+                                        name="currency_code"
+                                        value="<?= esc((string) old('currency_code', (string) ($tenantRow['currency_code'] ?? 'THB')), 'attr') ?>"
+                                        maxlength="3"
+                                        placeholder="THB"
+                                    >
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Save changes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="settings-receipt" role="tabpanel" aria-labelledby="settings-receipt-tab" tabindex="0">
+                    <div class="card card-primary card-outline">
+                        <div class="card-header">
+                            <h3 class="card-title">Receipt &amp; Tax</h3>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-body-secondary">Defaults used for POS receipts and tax calculations.</p>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label" for="settings-tax">Tax rate (bps)</label>
+                                    <input
+                                        id="settings-tax"
+                                        type="number"
+                                        min="0"
+                                        class="form-control"
+                                        name="tax_rate_bps"
+                                        value="<?= esc((string) old('tax_rate_bps', (string) ($tenantRow['tax_rate_bps'] ?? '0')), 'attr') ?>"
+                                        placeholder="700"
+                                    >
+                                    <div class="form-text">Example: 700 = 7.00%</div>
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="settings-receipt-footer">Receipt footer</label>
+                                    <textarea
+                                        id="settings-receipt-footer"
+                                        class="form-control"
+                                        name="receipt_footer"
+                                        rows="4"
+                                        placeholder="Thank you for your business"
+                                    ><?= esc((string) old('receipt_footer', (string) ($settings['receipt_footer'] ?? ''))) ?></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Save changes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 </form>
 <?= $this->endSection() ?>

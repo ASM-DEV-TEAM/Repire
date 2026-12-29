@@ -1,24 +1,75 @@
 <?= $this->extend('layouts/adminlte') ?>
 <?= $this->section('content') ?>
-<div class="card"><div class="card-body">
-<table class="table table-sm"><thead><tr><th>Name</th><th>Slug</th><th>Status</th><th>Plan</th><th></th></tr></thead><tbody>
-<?php foreach ($tenants as $t): ?>
-<tr>
-<td><?= esc($t['name']) ?></td>
-<td><?= esc($t['slug']) ?></td>
-<td><?= esc($t['status']) ?></td>
-<td>
-<form method="post" action="<?= esc(site_url('tenants/'.$t['id'].'/plan'), 'attr') ?>" class="d-flex gap-1">
-<?= csrf_field() ?>
-<input name="plan_code" class="form-control form-control-sm" placeholder="plan" style="width:90px">
-<input name="branch_limit" type="number" class="form-control form-control-sm" placeholder="branches" style="width:90px">
-<input name="staff_limit" type="number" class="form-control form-control-sm" placeholder="employee" style="width:80px">
-<input name="expires_at" class="form-control form-control-sm" placeholder="YYYY-MM-DD HH:MM:SS" style="width:170px">
-<button class="btn btn-sm btn-primary">Set</button>
-</form>
-</td>
-<td><form method="post" action="<?= esc(site_url('tenants/'.$t['id'].'/toggle'), 'attr') ?>"><?= csrf_field() ?><button class="btn btn-sm btn-outline-secondary">Toggle</button></form></td>
-</tr>
-<?php endforeach; ?>
-</tbody></table></div></div>
+<div class="card card-outline card-primary">
+    <div class="card-header">
+        <h3 class="card-title"><i class="bi bi-buildings me-2" aria-hidden="true"></i>Tenants</h3>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Tenant</th>
+                        <th>Status</th>
+                        <th>Plan assignment</th>
+                        <th class="text-end">Status action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if (empty($tenants)): ?>
+                        <tr><td colspan="4" class="text-center text-body-secondary py-4">No tenants found.</td></tr>
+                    <?php else: ?>
+                        <?php foreach ($tenants as $t): ?>
+                            <?php
+                            $status = (string) ($t['status'] ?? '');
+                            $badgeClass = $status === 'active' ? 'text-bg-success' : 'text-bg-secondary';
+                            ?>
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold"><?= esc((string) ($t['name'] ?? '')) ?></div>
+                                    <div class="small text-body-secondary"><code><?= esc((string) ($t['slug'] ?? '')) ?></code></div>
+                                </td>
+                                <td>
+                                    <span class="badge <?= esc($badgeClass, 'attr') ?>"><?= esc($status !== '' ? $status : 'unknown') ?></span>
+                                </td>
+                                <td>
+                                    <form method="post" action="<?= esc(site_url('tenants/' . $t['id'] . '/plan'), 'attr') ?>" class="row g-2 align-items-end">
+                                        <?= csrf_field() ?>
+                                        <div class="col-6 col-lg-2">
+                                            <label class="form-label small mb-1" for="plan-code-<?= esc((string) $t['id'], 'attr') ?>">Plan</label>
+                                            <input id="plan-code-<?= esc((string) $t['id'], 'attr') ?>" name="plan_code" class="form-control form-control-sm" placeholder="basic">
+                                        </div>
+                                        <div class="col-6 col-lg-2">
+                                            <label class="form-label small mb-1" for="plan-branches-<?= esc((string) $t['id'], 'attr') ?>">Branches</label>
+                                            <input id="plan-branches-<?= esc((string) $t['id'], 'attr') ?>" name="branch_limit" type="number" min="1" class="form-control form-control-sm" placeholder="1">
+                                        </div>
+                                        <div class="col-6 col-lg-2">
+                                            <label class="form-label small mb-1" for="plan-staff-<?= esc((string) $t['id'], 'attr') ?>">Staff</label>
+                                            <input id="plan-staff-<?= esc((string) $t['id'], 'attr') ?>" name="staff_limit" type="number" min="1" class="form-control form-control-sm" placeholder="5">
+                                        </div>
+                                        <div class="col-12 col-lg-4">
+                                            <label class="form-label small mb-1" for="plan-expires-<?= esc((string) $t['id'], 'attr') ?>">Expires at</label>
+                                            <input id="plan-expires-<?= esc((string) $t['id'], 'attr') ?>" name="expires_at" class="form-control form-control-sm" placeholder="YYYY-MM-DD HH:MM:SS">
+                                        </div>
+                                        <div class="col-6 col-lg-2">
+                                            <button type="submit" class="btn btn-sm btn-primary w-100">Set plan</button>
+                                        </div>
+                                    </form>
+                                </td>
+                                <td class="text-end">
+                                    <form method="post" action="<?= esc(site_url('tenants/' . $t['id'] . '/toggle'), 'attr') ?>" class="d-inline">
+                                        <?= csrf_field() ?>
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Toggle
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
 <?= $this->endSection() ?>
