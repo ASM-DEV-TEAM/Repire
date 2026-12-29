@@ -11,6 +11,8 @@ class StaffController extends BaseController
 {
     public function index()
     {
+        authorize('staff.member.view');
+
         $tenantId = Services::context()->requireTenantId();
         $branches = (new \App\Models\BranchModel())
             ->forTenant($tenantId)
@@ -34,6 +36,8 @@ class StaffController extends BaseController
 
     public function create()
     {
+        authorize('staff.member.create');
+
         $tenantId = Services::context()->requireTenantId();
         $actorId  = Services::context()->requireUserId();
 
@@ -68,6 +72,8 @@ class StaffController extends BaseController
 
     public function invite()
     {
+        authorize('staff.member.invite');
+
         $tenantId = Services::context()->requireTenantId();
         $actorId  = Services::context()->requireUserId();
 
