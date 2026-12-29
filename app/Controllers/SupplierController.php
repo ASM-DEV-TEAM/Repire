@@ -8,7 +8,7 @@ class SupplierController extends BaseController
 {
     public function index()
     {
-        authorize('supplier.view');
+        authorize('people.supplier.view');
         $tenantId = Services::context()->requireTenantId();
         $suppliers = (new SupplierModel())->forTenant($tenantId)->orderBy('name', 'ASC')->findAll();
         return view('suppliers/index', array_merge($this->adminContextData(), [
@@ -19,7 +19,7 @@ class SupplierController extends BaseController
 
     public function create()
     {
-        authorize('supplier.create');
+        authorize('people.supplier.create');
         $tenantId = Services::context()->requireTenantId();
         (new SupplierModel())->forTenant($tenantId)->insert([
             'code' => 'S-' . uniqid(),

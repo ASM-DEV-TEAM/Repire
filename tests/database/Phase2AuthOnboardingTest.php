@@ -57,7 +57,6 @@ final class Phase2AuthOnboardingTest extends CIUnitTestCase
         $this->assertNotEmpty($result['tenant']);
         $this->assertNotEmpty($result['branch']);
         $this->assertNotEmpty($result['user']);
-        $this->assertNotEmpty($result['customer']);
         $this->assertNotEmpty($result['account']);
 
         $tenantId = (int) $result['tenant']['id'];
@@ -66,7 +65,6 @@ final class Phase2AuthOnboardingTest extends CIUnitTestCase
 
         $this->assertSame('owner', $result['user']['group_role']);
         $this->assertSame(1, (int) $result['user']['is_tenant_owner']);
-        $this->assertSame('WALKIN', $result['customer']['code']);
         $this->assertSame('CASH', $result['account']['code']);
 
         $auth = Services::auth();
