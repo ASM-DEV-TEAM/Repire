@@ -14,6 +14,13 @@ final class SubscriptionFilter implements FilterInterface
         if (in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) {
             return null;
         }
+        $path = trim($request->getUri()->getPath(), '/');
+        $whitelist = ['webhook', 'health', 'api'];
+        foreach ($whitelist as $prefix) {
+            if (str_starts_with($path, $prefix)) {
+                return null;
+            }
+        }
         $tenantId = Services::context()->tenantId();
         if ($tenantId === null) {
             return null;

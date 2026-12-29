@@ -9,7 +9,11 @@
 <input class="form-control col" name="staff_limit" placeholder="staff">
 <input class="form-control col" name="price_cents" placeholder="price_cents">
 <input class="form-control col" name="billing_period_days" placeholder="days">
-<input class="form-control col" name="modules" placeholder="modules comma">
+<div class="col">
+<?php foreach (['pos','inventory','repair','accounting'] as $m): ?>
+<label class="me-2"><input type="checkbox" name="modules[]" value="<?= esc($m) ?>"> <?= esc($m) ?></label>
+<?php endforeach; ?>
+</div>
 <button class="btn btn-primary">Create</button>
 </form>
 </div></div>
