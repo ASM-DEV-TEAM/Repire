@@ -16,7 +16,7 @@ use Throwable;
 /**
  * Portable, collision-free document numbering per tenant/branch/doc type/period.
  *
- * Format: {BRANCH}-{DOC}-{YYYYMM}-{0001}
+ * Format: {BRANCH}-{DOC}-{YYYY}-{0001}
  */
 final class SequenceService
 {
@@ -46,7 +46,7 @@ final class SequenceService
         }
 
         $db       = $this->db ?? Database::connect();
-        $period   = ($at ?? Time::now())->format('Ym');
+        $period   = ($at ?? Time::now())->format('Y');
         $branch   = $this->findBranch($db, $tenantId, $branchId);
         $code     = strtoupper((string) $branch['code']);
 

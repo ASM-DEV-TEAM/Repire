@@ -41,13 +41,13 @@ final class Phase1SequenceServiceTest extends CIUnitTestCase
         Services::context()->setContext(null, $tenantId, $mainId);
         $sequence = Services::sequence();
 
-        $this->assertSame('HQ-REPAIR-202612-0001', $sequence->next('repair', null, null, $date));
-        $this->assertSame('HQ-REPAIR-202612-0002', $sequence->next('repair', null, null, $date));
-        $this->assertSame('HQ-POS-202612-0001', $sequence->next('pos', null, null, $date));
-        $this->assertSame('HQ-REPAIR-202701-0001', $sequence->next('repair', null, null, $nextMonth));
+        $this->assertSame('HQ-REPAIR-2026-0001', $sequence->next('repair', null, null, $date));
+        $this->assertSame('HQ-REPAIR-2026-0002', $sequence->next('repair', null, null, $date));
+        $this->assertSame('HQ-POS-2026-0001', $sequence->next('pos', null, null, $date));
+        $this->assertSame('HQ-REPAIR-2027-0001', $sequence->next('repair', null, null, $nextMonth));
 
         Services::context()->setContext(null, $tenantId, $branchId);
-        $this->assertSame('BKK01-REPAIR-202612-0001', Services::sequence()->next('repair', null, null, $date));
+        $this->assertSame('BKK01-REPAIR-2026-0001', Services::sequence()->next('repair', null, null, $date));
     }
 
     public function testConsecutiveAllocationsRemainCollisionFree(): void
@@ -64,14 +64,14 @@ final class Phase1SequenceServiceTest extends CIUnitTestCase
         }
 
         $this->assertCount(60, array_unique($numbers));
-        $this->assertSame('HQ-REPAIR-202612-0001', $numbers[0]);
-        $this->assertSame('HQ-REPAIR-202612-0060', $numbers[59]);
+        $this->assertSame('HQ-REPAIR-2026-0001', $numbers[0]);
+        $this->assertSame('HQ-REPAIR-2026-0060', $numbers[59]);
 
         $row = $this->db->table('branch_sequences')
             ->where('tenant_id', $tenantId)
             ->where('branch_id', $branchId)
             ->where('doc_type', 'repair')
-            ->where('period_key', '202612')
+            ->where('period_key', '2026')
             ->get()
             ->getRowArray();
 
@@ -85,14 +85,14 @@ final class Phase1SequenceServiceTest extends CIUnitTestCase
         $date     = new DateTimeImmutable('2026-12-29 10:00:00');
         Services::context()->setContext(null, $tenantId, $branchId);
 
-        $this->assertSame('HQ-REPAIR-202612-0001', Services::sequence()->next('repair', null, null, $date));
+        $this->assertSame('HQ-REPAIR-2026-0001', Services::sequence()->next('repair', null, null, $date));
 
         $db = db_connect();
         $db->transException(true)->transStart();
-        $this->assertSame('HQ-REPAIR-202612-0002', Services::sequence()->next('repair', null, null, $date));
+        $this->assertSame('HQ-REPAIR-2026-0002', Services::sequence()->next('repair', null, null, $date));
         $db->transRollback();
 
-        $this->assertSame('HQ-REPAIR-202612-0002', Services::sequence()->next('repair', null, null, $date));
+        $this->assertSame('HQ-REPAIR-2026-0002', Services::sequence()->next('repair', null, null, $date));
     }
 
     public function testSequenceRejectsBranchFromAnotherTenant(): void
@@ -131,3 +131,4 @@ final class Phase1SequenceServiceTest extends CIUnitTestCase
         return $id;
     }
 }
+
