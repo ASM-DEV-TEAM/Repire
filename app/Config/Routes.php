@@ -24,10 +24,24 @@ $routes->group('app', static function (RouteCollection $routes): void {
     $routes->get('staff', 'StaffController::index');
     $routes->post('staff', 'StaffController::create');
     $routes->post('staff/invites', 'StaffController::invite');
+
+    $routes->get('settings', 'TenantSettingsController::index');
+    $routes->post('settings', 'TenantSettingsController::update');
+
+    $routes->get('branches', 'BranchController::index');
+    $routes->post('branches', 'BranchController::create');
+
+    $routes->get('customers', 'CustomerController::index');
+    $routes->post('customers', 'CustomerController::create');
+
+    $routes->get('suppliers', 'SupplierController::index');
+    $routes->post('suppliers', 'SupplierController::create');
 });
 
 $routes->group('platform', static function (RouteCollection $routes): void {
     $routes->get('dashboard', 'DashboardController::platform');
+    $routes->get('tenants', 'PlatformController::index');
+    $routes->post('tenants/(:num)/toggle', 'PlatformController::toggleStatus/$1');
 });
 
 /*
