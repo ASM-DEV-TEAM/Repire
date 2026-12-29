@@ -22,7 +22,11 @@ $routes->group('app', static function (RouteCollection $routes): void {
     $routes->post('branch/switch', 'BranchSwitchController::switch');
 
     $routes->get('employee', 'EmployeeController::index');
+    $routes->get('employee/(:num)/edit', 'EmployeeController::edit/$1');
     $routes->post('employee', 'EmployeeController::create');
+    $routes->post('employee/(:num)', 'EmployeeController::update/$1');
+    $routes->post('employee/(:num)/suspend', 'EmployeeController::suspend/$1');
+    $routes->post('employee/(:num)/delete', 'EmployeeController::delete/$1');
     $routes->post('staff/invites', 'EmployeeController::invite');
 
     $routes->get('settings', 'TenantSettingsController::index');
@@ -34,10 +38,18 @@ $routes->group('app', static function (RouteCollection $routes): void {
     $routes->post('branches', 'BranchController::create');
 
     $routes->get('customers', 'CustomerController::index');
-    $routes->post('customers', 'CustomerController::create');
+    $routes->get('customers/create', 'CustomerController::create');
+    $routes->post('customers', 'CustomerController::store');
+    $routes->get('customers/(:num)/edit', 'CustomerController::edit/$1');
+    $routes->post('customers/(:num)', 'CustomerController::update/$1');
+    $routes->post('customers/(:num)/delete', 'CustomerController::delete/$1');
 
     $routes->get('suppliers', 'SupplierController::index');
-    $routes->post('suppliers', 'SupplierController::create');
+    $routes->get('suppliers/create', 'SupplierController::create');
+    $routes->post('suppliers', 'SupplierController::store');
+    $routes->get('suppliers/(:num)/edit', 'SupplierController::edit/$1');
+    $routes->post('suppliers/(:num)', 'SupplierController::update/$1');
+    $routes->post('suppliers/(:num)/delete', 'SupplierController::delete/$1');
 });
 
 $routes->group('platform', static function (RouteCollection $routes): void {

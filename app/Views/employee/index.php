@@ -14,6 +14,7 @@
                                 <th>Email</th>
                                 <th>Role</th>
                                 <th>Status</th>
+                                <th></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -23,6 +24,17 @@
                                     <td><?= esc((string) ($member['email'] ?? '')) ?></td>
                                     <td><?= esc((string) ($member['group_role'] ?? '')) ?></td>
                                     <td><?= esc((string) ($member['status'] ?? '')) ?></td>
+                                    <td class="text-end">
+                                        <a href="<?= esc(site_url('app/employee/' . $member['id'] . '/edit')) ?>" class="btn btn-sm btn-secondary">Edit</a>
+                                        <form method="post" action="<?= esc(site_url('app/employee/' . $member['id'] . '/suspend')) ?>" style="display:inline">
+                                            <?= csrf_field() ?>
+                                            <button class="btn btn-sm btn-warning">Suspend</button>
+                                        </form>
+                                        <form method="post" action="<?= esc(site_url('app/employee/' . $member['id'] . '/delete')) ?>" style="display:inline" onsubmit="return confirm('Delete?')">
+                                            <?= csrf_field() ?>
+                                            <button class="btn btn-sm btn-danger">Delete</button>
+                                        </form>
+                                    </td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>

@@ -64,12 +64,15 @@ class Auth extends BaseConfig
         'employee.invite',
         'employee.update',
         'employee.suspend',
+        'employee.delete',
         'customers.view',
         'customers.create',
         'customers.update',
+        'customers.delete',
         'suppliers.view',
         'suppliers.create',
         'suppliers.update',
+        'suppliers.delete',
 
         // Inventory hub
         'inventory.item.view',
