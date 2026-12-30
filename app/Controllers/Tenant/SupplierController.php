@@ -21,8 +21,9 @@ class SupplierController extends BaseController
         if ($this->wantsJson()) {
             return $this->response->setJSON(['ok' => true, 'data' => $rows]);
         }
-        return view('suppliers/index', array_merge($this->adminContextData(), [
+        return view('partner/index', array_merge($this->adminContextData(), [
             'pageTitle' => lang('Suppliers.title'),
+            'entity'    => 'supplier',
             'suppliers' => $rows,
         ]));
     }
@@ -41,8 +42,9 @@ class SupplierController extends BaseController
     public function create()
     {
         authorize('suppliers.create');
-        return view('suppliers/form', array_merge($this->adminContextData(), [
+        return view('partner/form', array_merge($this->adminContextData(), [
             'pageTitle' => lang('Suppliers.create'),
+            'entity'    => 'supplier',
             'supplier'  => null,
         ]));
     }
@@ -83,8 +85,9 @@ class SupplierController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $supplier = $this->findRow($tenantId, $id);
         if ($supplier === null) return redirect()->to(site_url('suppliers'))->with('error', lang('Suppliers.messages.not_found'));
-        return view('suppliers/form', array_merge($this->adminContextData(), [
+        return view('partner/form', array_merge($this->adminContextData(), [
             'pageTitle' => lang('Suppliers.edit'),
+            'entity'    => 'supplier',
             'supplier'  => $supplier,
         ]));
     }

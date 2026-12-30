@@ -24,8 +24,9 @@ class CustomerController extends BaseController
             return $this->response->setJSON(['ok' => true, 'data' => $rows]);
         }
 
-        return view('customers/index', array_merge($this->adminContextData(), [
+        return view('partner/index', array_merge($this->adminContextData(), [
             'pageTitle' => lang('Customers.title'),
+            'entity'    => 'customer',
             'customers' => $rows,
             'q' => $q,
         ]));
@@ -45,8 +46,9 @@ class CustomerController extends BaseController
     public function create()
     {
         authorize('customers.create');
-        return view('customers/form', array_merge($this->adminContextData(), [
+        return view('partner/form', array_merge($this->adminContextData(), [
             'pageTitle' => lang('Customers.create'),
+            'entity'    => 'customer',
             'customer'  => null,
         ]));
     }
@@ -96,8 +98,9 @@ class CustomerController extends BaseController
         if ($customer === null) {
             return redirect()->to(site_url('customers'))->with('error', lang('Customers.messages.not_found'));
         }
-        return view('customers/form', array_merge($this->adminContextData(), [
+        return view('partner/form', array_merge($this->adminContextData(), [
             'pageTitle' => lang('Customers.edit'),
+            'entity'    => 'customer',
             'customer'  => $customer,
         ]));
     }
