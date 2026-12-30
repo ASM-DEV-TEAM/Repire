@@ -1,8 +1,8 @@
 <?= $this->extend('layouts/adminlte') ?>
 <?= $this->section('content') ?>
 <?php
-$tenantRow = is_array($tenant ?? null) ? $tenant : [];
-$settings  = is_array($tenantRow['settings_json'] ?? null) ? $tenantRow['settings_json'] : [];
+$tenantRow     = is_array($tenant ?? null) ? $tenant : [];
+$receiptFooter = (string) ($receiptFooter ?? '');
 ?>
 <form method="post" action="<?= esc(site_url('settings'), 'attr') ?>">
     <?= csrf_field() ?>
@@ -120,7 +120,7 @@ $settings  = is_array($tenantRow['settings_json'] ?? null) ? $tenantRow['setting
                                         name="receipt_footer"
                                         rows="4"
                                         placeholder="Thank you for your business"
-                                    ><?= esc((string) old('receipt_footer', (string) ($settings['receipt_footer'] ?? ''))) ?></textarea>
+                                    ><?= esc((string) old('receipt_footer', $receiptFooter)) ?></textarea>
                                 </div>
                             </div>
                         </div>
