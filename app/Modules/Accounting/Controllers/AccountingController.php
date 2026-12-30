@@ -52,7 +52,8 @@ final class AccountingController extends BaseController
             'payments' => $payments,
             'customers' => $customers,
             'suppliers' => $suppliers,
-            'activeBranchId' => $branchId,
+            'activeBranchId'   => $branchId,
+            'cashShiftEnabled' => cash_shift_enabled($tenantId),
         ]);
     }
 
@@ -88,6 +89,9 @@ final class AccountingController extends BaseController
     {
         authorize('accounting.shift.open');
         $tenantId = tenant_id();
+        if (! cash_shift_enabled($tenantId)) {
+            return redirect()->back()->with('error', 'Cash shift is disabled in settings.');
+        }
         $branchId = $this->activeBranchId();
         $userId = $this->currentUserId();
         $accountId = (int) $this->request->getPost('account_id');
@@ -141,6 +145,9 @@ final class AccountingController extends BaseController
     {
         authorize('accounting.shift.close');
         $tenantId = tenant_id();
+        if (! cash_shift_enabled($tenantId)) {
+            return redirect()->back()->with('error', 'Cash shift is disabled in settings.');
+        }
         $branchId = $this->activeBranchId();
         $userId = $this->currentUserId();
         if ($branchId === null || $userId === null) {
@@ -194,6 +201,17 @@ final class AccountingController extends BaseController
         $account = (new AccountModel())->forTenant($tenantId)->find($accountId);
         if (! is_array($account)) {
             return redirect()->back()->with('error', 'Account not found.');
+        }
+
+        try {
+            $requiredShiftId = $this->requireOpenCashShiftIfEnabled($tenantId, $branchId, $accountId);
+        } catch (RuntimeException $e) {
+            return redirect()->back()->withInput()->with('error', $e->getMessage());
+        }
+        if ($requiredShiftId !== null) {
+            $shiftId = $requiredShiftId;
+        } elseif (! cash_shift_enabled($tenantId)) {
+            $shiftId = null;
         }
 
         $now = Time::now()->toDateTimeString();
@@ -256,7 +274,19 @@ final class AccountingController extends BaseController
         }
 
         try {
-            (new PaymentService())->recordPayment($refType, $refId, $lines, $partyType, $partyId, $this->activeBranchId(), $shiftId, $note, $this->currentUserId(), $tenantId);
+            $branchId = $this->activeBranchId();
+            if ($branchId !== null && cash_shift_enabled($tenantId)) {
+                foreach ($lines as $line) {
+                    $requiredShiftId = $this->requireOpenCashShiftIfEnabled($tenantId, $branchId, (int) ($line['account_id'] ?? 0));
+                    if ($requiredShiftId !== null) {
+                        $shiftId = $requiredShiftId;
+                    }
+                }
+            } elseif (! cash_shift_enabled($tenantId)) {
+                $shiftId = null;
+            }
+
+            (new PaymentService())->recordPayment($refType, $refId, $lines, $partyType, $partyId, $branchId, $shiftId, $note, $this->currentUserId(), $tenantId);
         } catch (RuntimeException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
         }
@@ -268,19 +298,33 @@ final class AccountingController extends BaseController
     {
         authorize('accounting.payment.collect');
         try {
+            $tenantId = tenant_id();
+            $branchId = $this->activeBranchId();
+            $shiftId  = $this->request->getPost('shift_id') !== '' ? (int) $this->request->getPost('shift_id') : null;
+            $receiveAccountId = (int) $this->request->getPost('receive_account_id');
+
+            if ($branchId !== null && cash_shift_enabled($tenantId)) {
+                $requiredShiftId = $this->requireOpenCashShiftIfEnabled($tenantId, $branchId, $receiveAccountId);
+                if ($requiredShiftId !== null) {
+                    $shiftId = $requiredShiftId;
+                }
+            } elseif (! cash_shift_enabled($tenantId)) {
+                $shiftId = null;
+            }
+
             (new PaymentService())->receiveDeposit(
                 partyType: (string) $this->request->getPost('party_type'),
                 partyId: (int) $this->request->getPost('party_id'),
-                receiveAccountId: (int) $this->request->getPost('receive_account_id'),
+                receiveAccountId: $receiveAccountId,
                 depositLiabilityAccountId: (int) $this->request->getPost('deposit_liability_account_id'),
                 amountCents: (int) $this->request->getPost('amount_cents'),
                 receiveMethod: (string) ($this->request->getPost('receive_method') ?: 'cash'),
-                branchId: $this->activeBranchId(),
-                shiftId: $this->request->getPost('shift_id') !== '' ? (int) $this->request->getPost('shift_id') : null,
+                branchId: $branchId,
+                shiftId: $shiftId,
                 referenceNo: trim((string) $this->request->getPost('reference_no')) ?: null,
                 note: trim((string) $this->request->getPost('note')) ?: null,
                 actorUserId: $this->currentUserId(),
-                tenantId: tenant_id()
+                tenantId: $tenantId
             );
         } catch (RuntimeException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
@@ -293,21 +337,35 @@ final class AccountingController extends BaseController
     {
         authorize('accounting.payment.collect');
         try {
+            $tenantId = tenant_id();
+            $branchId = $this->activeBranchId();
+            $shiftId  = $this->request->getPost('shift_id') !== '' ? (int) $this->request->getPost('shift_id') : null;
+            $receiveAccountId = (int) $this->request->getPost('receive_account_id');
+
+            if ($branchId !== null && cash_shift_enabled($tenantId)) {
+                $requiredShiftId = $this->requireOpenCashShiftIfEnabled($tenantId, $branchId, $receiveAccountId);
+                if ($requiredShiftId !== null) {
+                    $shiftId = $requiredShiftId;
+                }
+            } elseif (! cash_shift_enabled($tenantId)) {
+                $shiftId = null;
+            }
+
             (new PaymentService())->settleCredit(
                 partyType: (string) $this->request->getPost('party_type'),
                 partyId: (int) $this->request->getPost('party_id'),
-                receiveAccountId: (int) $this->request->getPost('receive_account_id'),
+                receiveAccountId: $receiveAccountId,
                 arAccountId: (int) $this->request->getPost('ar_account_id'),
                 amountCents: (int) $this->request->getPost('amount_cents'),
                 receiveMethod: (string) ($this->request->getPost('receive_method') ?: 'cash'),
                 refType: trim((string) $this->request->getPost('ref_type')) ?: null,
                 refId: $this->request->getPost('ref_id') !== '' ? (int) $this->request->getPost('ref_id') : null,
-                branchId: $this->activeBranchId(),
-                shiftId: $this->request->getPost('shift_id') !== '' ? (int) $this->request->getPost('shift_id') : null,
+                branchId: $branchId,
+                shiftId: $shiftId,
                 referenceNo: trim((string) $this->request->getPost('reference_no')) ?: null,
                 note: trim((string) $this->request->getPost('note')) ?: null,
                 actorUserId: $this->currentUserId(),
-                tenantId: tenant_id()
+                tenantId: $tenantId
             );
         } catch (RuntimeException $e) {
             return redirect()->back()->withInput()->with('error', $e->getMessage());
@@ -345,6 +403,29 @@ final class AccountingController extends BaseController
             'partyBalances' => $partyBalances,
             'selectedAccountId' => $accountId,
         ]);
+    }
+
+    private function requireOpenCashShiftIfEnabled(int $tenantId, int $branchId, int $accountId): ?int
+    {
+        if (! cash_shift_enabled($tenantId)) {
+            return null;
+        }
+
+        $account = (new AccountModel())->forTenant($tenantId)->find($accountId);
+        if (! is_array($account) || (string) ($account['account_type'] ?? '') !== 'cash') {
+            return null;
+        }
+
+        $shift = (new CashShiftModel())->forTenant($tenantId)->forBranch($branchId)
+            ->where('account_id', $accountId)
+            ->where('status', 'open')
+            ->first();
+
+        if (! is_array($shift)) {
+            throw new RuntimeException('Open cash shift is required for this cash account.');
+        }
+
+        return (int) $shift['id'];
     }
 
     private function activeBranchId(): ?int

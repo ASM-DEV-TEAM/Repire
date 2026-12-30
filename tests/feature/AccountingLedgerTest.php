@@ -196,6 +196,21 @@ final class AccountingLedgerTest extends CIUnitTestCase
         ], null, null, $branchB, null, 'x', null, $b);
     }
 
+    public function testCashShiftToggleUsesTenantContext(): void
+    {
+        helper('tenant_settings');
+        $a = $this->createTenant('ToggleA');
+        $b = $this->createTenant('ToggleB');
+
+        $this->assertFalse(cash_shift_enabled($a));
+        $this->assertFalse(cash_shift_enabled($b));
+
+        tenant_setting_set('Accounting.cashShiftEnabled', true, $a);
+
+        $this->assertTrue(cash_shift_enabled($a));
+        $this->assertFalse(cash_shift_enabled($b));
+    }
+
     private function createTenant(string $name): int
     {
         $db = Database::connect();

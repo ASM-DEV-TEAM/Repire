@@ -57,36 +57,43 @@ $money = static fn (mixed $cents): string => number_format(((int) $cents) / 100,
     <div class="card card-outline card-warning">
       <div class="card-header"><h3 class="card-title"><i class="bi bi-clock-history me-2"></i>Cash Shifts</h3></div>
       <div class="card-body">
-        <?php if (function_exists('can') && can('accounting.shift.open')): ?>
-        <form method="post" action="<?= esc(site_url('accounting/shifts/open'), 'attr') ?>" class="row g-2 mb-3">
-          <?= csrf_field() ?>
-          <div class="col-6"><select name="account_id" class="form-select form-select-sm"><?php foreach ($accounts as $a): if (($a['account_type'] ?? '') === 'cash'): ?><option value="<?= esc((string)$a['id'],'attr') ?>"><?= esc((string)$a['name']) ?></option><?php endif; endforeach; ?></select></div>
-          <div class="col-3"><input name="opening_float_cents" type="number" class="form-control form-control-sm" placeholder="Open cents" value="0"></div>
-          <div class="col-3"><button class="btn btn-sm btn-warning w-100">Open</button></div>
-        </form>
+        <?php if (! empty($cashShiftEnabled)): ?>
+          <?php if (function_exists('can') && can('accounting.shift.open')): ?>
+          <form method="post" action="<?= esc(site_url('accounting/shifts/open'), 'attr') ?>" class="row g-2 mb-3">
+            <?= csrf_field() ?>
+            <div class="col-6"><select name="account_id" class="form-select form-select-sm"><?php foreach ($accounts as $a): if (($a['account_type'] ?? '') === 'cash'): ?><option value="<?= esc((string)$a['id'],'attr') ?>"><?= esc((string)$a['name']) ?></option><?php endif; endforeach; ?></select></div>
+            <div class="col-3"><input name="opening_float_cents" type="number" class="form-control form-control-sm" placeholder="Open cents" value="0"></div>
+            <div class="col-3"><button class="btn btn-sm btn-warning w-100">Open</button></div>
+          </form>
+          <?php endif; ?>
+          <div class="table-responsive">
+            <table class="table table-sm mb-0"><thead><tr><th>ID</th><th>Account</th><th>Status</th><th class="text-end">Counted</th><th></th></tr></thead><tbody>
+              <?php foreach ($shifts as $s): ?>
+                <tr>
+                  <td>#<?= esc((string)$s['id']) ?></td>
+                  <td><?= esc((string)$s['account_id']) ?></td>
+                  <td><span class="badge <?= ($s['status'] ?? '') === 'open' ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= esc((string)$s['status']) ?></span></td>
+                  <td class="text-end"><?= esc($s['counted_closing_cents'] !== null ? $money($s['counted_closing_cents']) : '-') ?></td>
+                  <td class="text-end">
+                    <?php if (($s['status'] ?? '') === 'open' && function_exists('can') && can('accounting.shift.close')): ?>
+                    <form method="post" action="<?= esc(site_url('accounting/shifts/'.$s['id'].'/close'), 'attr') ?>" class="d-flex gap-1 justify-content-end">
+                      <?= csrf_field() ?>
+                      <input name="counted_closing_cents" type="number" class="form-control form-control-sm" style="max-width:110px" placeholder="Counted cents" required>
+                      <button class="btn btn-sm btn-outline-secondary">Close</button>
+                    </form>
+                    <?php endif; ?>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+              <?php if ($shifts === []): ?><tr><td colspan="5" class="text-center text-body-secondary py-2">No shifts.</td></tr><?php endif; ?>
+            </tbody></table>
+          </div>
+        <?php else: ?>
+          <div class="text-body-secondary small">
+            Cash shift is <span class="fw-semibold">disabled</span> for this shop. Payments/expenses can still be recorded.
+            Enable it in <a href="<?= esc(site_url('settings'), 'attr') ?>">Settings → Accounting</a> when you need cash drawer control.
+          </div>
         <?php endif; ?>
-        <div class="table-responsive">
-          <table class="table table-sm mb-0"><thead><tr><th>ID</th><th>Account</th><th>Status</th><th class="text-end">Counted</th><th></th></tr></thead><tbody>
-            <?php foreach ($shifts as $s): ?>
-              <tr>
-                <td>#<?= esc((string)$s['id']) ?></td>
-                <td><?= esc((string)$s['account_id']) ?></td>
-                <td><span class="badge <?= ($s['status'] ?? '') === 'open' ? 'text-bg-success' : 'text-bg-secondary' ?>"><?= esc((string)$s['status']) ?></span></td>
-                <td class="text-end"><?= esc($s['counted_closing_cents'] !== null ? $money($s['counted_closing_cents']) : '-') ?></td>
-                <td class="text-end">
-                  <?php if (($s['status'] ?? '') === 'open' && function_exists('can') && can('accounting.shift.close')): ?>
-                  <form method="post" action="<?= esc(site_url('accounting/shifts/'.$s['id'].'/close'), 'attr') ?>" class="d-flex gap-1 justify-content-end">
-                    <?= csrf_field() ?>
-                    <input name="counted_closing_cents" type="number" class="form-control form-control-sm" style="max-width:110px" placeholder="Counted cents" required>
-                    <button class="btn btn-sm btn-outline-secondary">Close</button>
-                  </form>
-                  <?php endif; ?>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-            <?php if ($shifts === []): ?><tr><td colspan="5" class="text-center text-body-secondary py-2">No shifts.</td></tr><?php endif; ?>
-          </tbody></table>
-        </div>
       </div>
     </div>
   </div>
