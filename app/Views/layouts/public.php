@@ -27,6 +27,7 @@ $brand     = $brandName ?? 'Repire';
 
     <link rel="stylesheet" href="<?= esc(base_url('assets/adminlte/icons/bootstrap-icons.min.css'), 'attr') ?>">
     <link rel="stylesheet" href="<?= esc(base_url('assets/adminlte/css/adminlte.min.css'), 'attr') ?>">
+    <link rel="stylesheet" href="<?= esc(base_url('assets/css/theme.css'), 'attr') ?>">
     <link rel="stylesheet" href="<?= esc(base_url('assets/css/repire.css'), 'attr') ?>">
     <?= $this->renderSection('styles') ?>
 </head>
@@ -42,7 +43,7 @@ $brand     = $brandName ?? 'Repire';
             </a>
         </div>
         <div class="card-body login-card-body p-4">
-            <?= $this->include('partials/flash') ?>
+            <?= $this->include('partials/ui/flash') ?>
             <?= $this->renderSection('content') ?>
         </div>
     </div>

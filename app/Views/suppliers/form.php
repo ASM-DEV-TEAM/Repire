@@ -1,5 +1,5 @@
 <?php declare(strict_types=1); ?>
-<?= $this->extend('layouts/adminlte') ?>
+<?= $this->extend('layouts/admin') ?>
 <?= $this->section('content') ?>
 <?php $isEdit = is_array($supplier ?? null); ?>
 <div class="row">

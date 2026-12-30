@@ -8,11 +8,11 @@ declare(strict_types=1);
  */
 ?>
 <main class="app-main">
-    <?= $this->include('partials/page_header') ?>
+    <?= $this->include('partials/ui/page-header') ?>
 
     <div class="app-content pt-3 pb-4">
         <div class="container-fluid">
-            <?= $this->include('partials/flash') ?>
+            <?= $this->include('partials/ui/flash') ?>
             <?= $this->renderSection('content') ?>
         </div>
     </div>

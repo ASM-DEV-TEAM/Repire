@@ -211,16 +211,17 @@ app/Modules/<Module>/
 
 ## 8. AdminLTE 4 UI, Security & Verification Standards
 
-1. **AdminLTE 4 Master Shell (`app/Views/layouts/adminlte.php`)**:
+1. **Admin Master Shell (`app/Views/layouts/admin.php`)**:
    - Offline vendored frontend stack under `public/assets/adminlte/` is vendor-only and pinned to **AdminLTE 4.10.5**, **Bootstrap 5.3.9** (JS bundle; Bootstrap CSS is already compiled into `adminlte.min.css`, so no standalone `bootstrap.min.css`), and **Bootstrap Icons 1.13.2**. Do not load CDN assets; keep version/file guards in `tests/feature/FrontendAssetsTest.php` synchronized when updating.
-   - Repire-owned CSS and JS MUST stay outside the vendor tree under `public/assets/css/repire.css` and `public/assets/js/repire.js` (referenced as `assets/css/repire.css` and `assets/js/repire.js`), so clean vendor replacements never touch application assets.
+   - Repire-owned CSS and JS MUST stay outside the vendor tree under `public/assets/css/theme.css` (custom theme/color tokens), `public/assets/css/repire.css` (small UI overrides), and `public/assets/js/repire.js` (referenced as `assets/css/theme.css`, `assets/css/repire.css`, `assets/js/repire.js`), so clean vendor replacements never touch application assets.
    - Top navbar MUST display the **Active Branch Switcher** (for users with >1 branch), Quick Action shortcuts (`+ Repair Ticket`, `POS Register`), and User Profile.
    - Sidebar navigation items MUST be wrapped in `<?php if (can('...')): ?>` checks so unauthorized modules/actions never clutter the screen.
 2. **Native AdminLTE 4 First + Example Pages + Recommended Dependencies (Hard Rule)**:
    - Screens MUST use **native AdminLTE 4 components/layouts** (cards, forms, tables, modals, alerts, badges, small-box/info-box, navbar/sidebar) rather than custom or third-party UI frameworks.
    - For every new screen, start from the **closest official AdminLTE 4 example page** (matching the vendored `4.10.5` stack) and keep its markup structure as the baseline; then adapt labels/data/routes and wrap actions with `can(...)` / `authorize(...)`.
    - Frontend dependencies/plugins MUST be limited to those **used/recommended by AdminLTE 4 for the chosen component/example** (Bootstrap 5 bundle, Bootstrap Icons, and optional official example plugins such as OverlayScrollbars/Chart.js/DataTables only when required). Any added dependency MUST be vendored offline under `public/assets/adminlte/` with upstream license/map files and synchronized guards in `tests/feature/FrontendAssetsTest.php`; CDN loading is forbidden.
-   - Repire-specific CSS/JS overrides MUST remain in `public/assets/css/repire.css` and `public/assets/js/repire.js` — never edit vendor files.
+   - **Tabulator (approved project exception):** Tabulator `6.3.1` is vendored under `public/assets/adminlte/plugins/tabulator/` for project list/index DataTables (progressive enhancement over server-rendered tables). Keep it offline, pinned, and guarded by `FrontendAssetsTest`.
+   - Repire-specific theme tokens/overrides MUST remain in `public/assets/css/theme.css` and `public/assets/css/repire.css`; Repire JS MUST remain in `public/assets/js/repire.js` — never edit vendor files.
 3. **Security Defaults**:
    - Escape all dynamic output in Views using `esc($value)`.
    - Keep CI4 CSRF protection enabled on all `POST`/`PUT`/`PATCH`/`DELETE` forms and AJAX headers (`X-CSRF-TOKEN`).

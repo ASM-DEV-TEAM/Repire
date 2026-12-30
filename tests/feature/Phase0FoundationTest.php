@@ -100,19 +100,19 @@ final class Phase0FoundationTest extends CIUnitTestCase
 
     public function testAdminlteLayoutComposesFiveSeparatedPartials(): void
     {
-        $layoutSource = (string) file_get_contents(APPPATH . 'Views/layouts/adminlte.php');
+        $layoutSource = (string) file_get_contents(APPPATH . 'Views/layouts/admin.php');
 
-        foreach (['partials/header', 'partials/sidebar', 'partials/content', 'partials/footer'] as $partial) {
+        foreach (['partials/admin/header', 'partials/admin/sidebar', 'partials/admin/content', 'partials/admin/footer'] as $partial) {
             $this->assertStringContainsString($partial, $layoutSource);
         }
 
-        $this->assertFileExists(APPPATH . 'Views/partials/header.php');
-        $this->assertFileExists(APPPATH . 'Views/partials/navbar.php');
-        $this->assertFileExists(APPPATH . 'Views/partials/sidebar.php');
-        $this->assertFileExists(APPPATH . 'Views/partials/page_header.php');
-        $this->assertFileExists(APPPATH . 'Views/partials/content.php');
-        $this->assertFileExists(APPPATH . 'Views/partials/footer.php');
-        $this->assertFileExists(APPPATH . 'Views/partials/flash.php');
+        $this->assertFileExists(APPPATH . 'Views/partials/admin/header.php');
+        $this->assertFileExists(APPPATH . 'Views/partials/admin/navbar.php');
+        $this->assertFileExists(APPPATH . 'Views/partials/admin/sidebar.php');
+        $this->assertFileExists(APPPATH . 'Views/partials/ui/page-header.php');
+        $this->assertFileExists(APPPATH . 'Views/partials/admin/content.php');
+        $this->assertFileExists(APPPATH . 'Views/partials/admin/footer.php');
+        $this->assertFileExists(APPPATH . 'Views/partials/ui/flash.php');
     }
 
     public function testAdminlteLayoutRendersSeparatedRegions(): void
@@ -141,7 +141,7 @@ final class Phase0FoundationTest extends CIUnitTestCase
             ],
         ];
 
-        $output = view('layouts/adminlte', $data, ['saveData' => false]) ?: '';
+        $output = view('layouts/admin', $data, ['saveData' => false]) ?: '';
 
         $this->assertStringContainsString('<header class="app-header', $output);
         $this->assertStringContainsString('<nav class="navbar-nav ms-auto', $output);
@@ -177,7 +177,7 @@ final class Phase0FoundationTest extends CIUnitTestCase
             ],
         ];
 
-        $output = view('layouts/adminlte', $data, ['saveData' => false]) ?: '';
+        $output = view('layouts/admin', $data, ['saveData' => false]) ?: '';
 
         $this->assertStringContainsString('Platform Console', $output);
         $this->assertStringContainsString('Platform Dashboard', $output);
@@ -224,3 +224,4 @@ final class Phase0FoundationTest extends CIUnitTestCase
         $result->assertSee('Repire Foundation Ready');
     }
 }
+

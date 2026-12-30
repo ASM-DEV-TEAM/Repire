@@ -19,32 +19,19 @@ $actions  = $pageActions ?? [];
 <?php if ($title !== '' || $subtitle !== '' || $crumbs !== [] || $actions !== []): ?>
     <div class="app-content-header">
         <div class="container-fluid">
-            <div class="row align-items-center gy-2">
-                <div class="col-sm-7">
+            <div class="row">
+                <div class="col-sm-6">
                     <?php if ($title !== ''): ?>
-                        <h1 class="h4 mb-0 fw-semibold"><?= esc($title) ?></h1>
+                        <h3 class="mb-0"><?= esc($title) ?></h3>
                     <?php endif; ?>
                     <?php if ($subtitle !== ''): ?>
                         <p class="text-body-secondary small mb-0 mt-1"><?= esc($subtitle) ?></p>
                     <?php endif; ?>
                 </div>
-
-                <div class="col-sm-5">
+                <div class="col-sm-6">
                     <div class="d-flex flex-wrap justify-content-sm-end align-items-center gap-2">
-                        <?php if ($actions !== []): ?>
-                            <?php foreach ($actions as $action): ?>
-                                <a href="<?= esc((string) ($action['url'] ?? '#'), 'attr') ?>"
-                                   class="btn btn-sm <?= esc((string) ($action['class'] ?? 'btn-primary'), 'attr') ?>">
-                                    <?php if (! empty($action['icon'])): ?>
-                                        <i class="bi <?= esc((string) $action['icon'], 'attr') ?> me-1"></i>
-                                    <?php endif; ?>
-                                    <?= esc((string) ($action['label'] ?? '')) ?>
-                                </a>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-
                         <?php if ($crumbs !== []): ?>
-                            <ol class="breadcrumb mb-0 small">
+                            <ol class="breadcrumb float-sm-end mb-0">
                                 <?php foreach ($crumbs as $idx => $crumb): ?>
                                     <?php $isLast = $idx === count($crumbs) - 1; ?>
                                     <li class="breadcrumb-item <?= $isLast ? 'active' : '' ?>" <?= $isLast ? 'aria-current="page"' : '' ?>>
@@ -56,6 +43,18 @@ $actions  = $pageActions ?? [];
                                     </li>
                                 <?php endforeach; ?>
                             </ol>
+                        <?php endif; ?>
+
+                        <?php if ($actions !== []): ?>
+                            <?php foreach ($actions as $action): ?>
+                                <a href="<?= esc((string) ($action['url'] ?? '#'), 'attr') ?>"
+                                   class="btn btn-sm <?= esc((string) ($action['class'] ?? 'btn-primary'), 'attr') ?>">
+                                    <?php if (! empty($action['icon'])): ?>
+                                        <i class="bi <?= esc((string) $action['icon'], 'attr') ?> me-1"></i>
+                                    <?php endif; ?>
+                                    <?= esc((string) ($action['label'] ?? '')) ?>
+                                </a>
+                            <?php endforeach; ?>
                         <?php endif; ?>
                     </div>
                 </div>

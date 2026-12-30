@@ -1,4 +1,4 @@
-<?= $this->extend('layouts/adminlte') ?>
+<?= $this->extend('layouts/admin') ?>
 
 <?= $this->section('content') ?>
 <?php
@@ -14,7 +14,7 @@ $branches      = $branches ?? [];
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table table-hover table-striped align-middle mb-0">
+                    <table class="table table-hover table-striped align-middle mb-0" data-repire-table="true">
                         <thead class="table-light">
                             <tr>
                                 <th>Name</th>
@@ -205,4 +205,43 @@ $branches      = $branches ?? [];
         </div>
     <?php endif; ?>
 </div>
+
+<?= $this->section('scripts') ?>
+<script>
+(() => {
+  const root = document.currentScript && document.currentScript.closest('.app-content') ? document.currentScript.closest('.app-content') : document;
+  document.addEventListener('submit', async (e) => {
+    const form = e.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    const action = form.getAttribute('action') || '';
+    if (!/\/employee\/\d+\/(suspend|delete)$/.test(action)) return;
+    e.preventDefault();
+    if (!form.checkValidity()) return;
+    if (action.endsWith('/delete') && !window.confirm('Delete this staff member?')) return;
+    try {
+      const res = await window.Repire.fetch(action, { method: 'POST', body: new FormData(form), headers: { 'Accept': 'application/json' } });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.ok) throw new Error(json.message || 'Action failed');
+      window.Repire.notify(json.message || 'Done', 'success');
+      // Remove row (works for both native table and Tabulator-rendered DOM)
+      const row = form.closest('tr');
+      if (row) row.remove();
+      // Also try to refresh tabulator data if present
+      const table = document.querySelector('table[data-repire-table="true"]');
+      if (table && table._repireTabulator) {
+        // simplest: reload data from JSON endpoint
+        const r = await window.Repire.fetch('<?= esc(site_url('employee'), 'attr') ?>', { headers: { 'Accept': 'application/json' } });
+        const j = await r.json().catch(() => ({}));
+        if (r.ok && j.ok) {
+          // rebuild via page reload fallback only if needed; otherwise keep row removal
+        }
+      }
+    } catch (err) {
+      window.Repire.notify(err.message || 'Action failed', 'error');
+    }
+  }, true);
+})();
+</script>
 <?= $this->endSection() ?>
+
+

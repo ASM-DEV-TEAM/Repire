@@ -17,22 +17,25 @@ class SupplierController extends BaseController
     {
         authorize('suppliers.view');
         $tenantId = Services::context()->requireTenantId();
-
-        $suppliers = Database::connect()->table('suppliers')
-            ->select('suppliers.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address')
-            ->join('people', 'people.id = suppliers.person_id', 'left')
-            ->where('suppliers.tenant_id', $tenantId)
-            ->orderBy('suppliers.company_name', 'ASC')
-            ->get()->getResultArray();
-
-        foreach ($suppliers as $i => $row) {
-            $suppliers[$i]['contact_name'] = PersonModel::displayName($row);
+        $rows = $this->rows($tenantId);
+        if ($this->wantsJson()) {
+            return $this->response->setJSON(['ok' => true, 'data' => $rows]);
         }
-
         return view('suppliers/index', array_merge($this->adminContextData(), [
             'pageTitle' => lang('Suppliers.title'),
-            'suppliers' => $suppliers,
+            'suppliers' => $rows,
         ]));
+    }
+
+    public function show(int $id)
+    {
+        authorize('suppliers.view');
+        $tenantId = Services::context()->requireTenantId();
+        $row = $this->findRow($tenantId, $id);
+        if ($row === null) {
+            return $this->response->setStatusCode(404)->setJSON(['ok' => false, 'message' => lang('Suppliers.messages.not_found')]);
+        }
+        return $this->response->setJSON(['ok' => true, 'data' => $row]);
     }
 
     public function create()
@@ -50,7 +53,7 @@ class SupplierController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $company = trim((string) $this->request->getPost('company_name'));
         if ($company === '' || strlen($company) > 150) {
-            return redirect()->back()->withInput()->with('error', 'Company name is required (max 150 chars).');
+            return $this->failValidation(['company_name' => 'Company name is required (max 150 chars).']);
         }
         [$firstName, $lastName] = $this->nameParts();
 
@@ -58,23 +61,19 @@ class SupplierController extends BaseController
         $db->transException(true)->transStart();
         try {
             $personId = (new PersonModel())->forTenant($tenantId)->insert($this->personPayload($firstName, $lastName));
-            if (! is_int($personId) || $personId <= 0) {
-                throw new \RuntimeException('person');
-            }
+            if (! is_int($personId) || $personId <= 0) throw new \RuntimeException('person');
             $supplierId = (new SupplierModel())->forTenant($tenantId)->insert([
-                'person_id'    => $personId,
-                'company_name' => $company,
-                'is_active'    => 1,
+                'person_id' => $personId, 'company_name' => $company, 'is_active' => 1,
             ]);
-            if (! is_int($supplierId) || $supplierId <= 0) {
-                throw new \RuntimeException('supplier');
-            }
+            if (! is_int($supplierId) || $supplierId <= 0) throw new \RuntimeException('supplier');
             $db->transComplete();
         } catch (\Throwable $e) {
             $db->transRollback();
-            return redirect()->back()->withInput()->with('error', 'Unable to create supplier.');
+            return $this->failServer('Unable to create supplier.');
         }
 
+        $row = $this->findRow($tenantId, (int) $supplierId);
+        if ($this->wantsJson()) return $this->response->setJSON(['ok' => true, 'message' => lang('Suppliers.messages.created'), 'data' => $row]);
         return redirect()->to(site_url('suppliers'))->with('success', lang('Suppliers.messages.created'));
     }
 
@@ -83,9 +82,7 @@ class SupplierController extends BaseController
         authorize('suppliers.update');
         $tenantId = Services::context()->requireTenantId();
         $supplier = $this->findRow($tenantId, $id);
-        if ($supplier === null) {
-            return redirect()->to(site_url('suppliers'))->with('error', lang('Suppliers.messages.not_found'));
-        }
+        if ($supplier === null) return redirect()->to(site_url('suppliers'))->with('error', lang('Suppliers.messages.not_found'));
         return view('suppliers/form', array_merge($this->adminContextData(), [
             'pageTitle' => lang('Suppliers.edit'),
             'supplier'  => $supplier,
@@ -97,28 +94,23 @@ class SupplierController extends BaseController
         authorize('suppliers.update');
         $tenantId = Services::context()->requireTenantId();
         $supplier = $this->findRow($tenantId, $id);
-        if ($supplier === null) {
-            return redirect()->to(site_url('suppliers'))->with('error', lang('Suppliers.messages.not_found'));
-        }
+        if ($supplier === null) return $this->failNotFound(lang('Suppliers.messages.not_found'));
         $company = trim((string) $this->request->getPost('company_name'));
-        if ($company === '' || strlen($company) > 150) {
-            return redirect()->back()->withInput()->with('error', 'Company name is required (max 150 chars).');
-        }
+        if ($company === '' || strlen($company) > 150) return $this->failValidation(['company_name' => 'Company name is required (max 150 chars).']);
         [$firstName, $lastName] = $this->nameParts();
 
         $db = Database::connect();
         $db->transException(true)->transStart();
         try {
             (new PersonModel())->forTenant($tenantId)->update((int) $supplier['person_id'], $this->personPayload($firstName, $lastName));
-            (new SupplierModel())->forTenant($tenantId)->update($id, [
-                'company_name' => $company,
-            ]);
+            (new SupplierModel())->forTenant($tenantId)->update($id, ['company_name' => $company]);
             $db->transComplete();
         } catch (\Throwable $e) {
             $db->transRollback();
-            return redirect()->back()->withInput()->with('error', 'Unable to update supplier.');
+            return $this->failServer('Unable to update supplier.');
         }
-
+        $row = $this->findRow($tenantId, $id);
+        if ($this->wantsJson()) return $this->response->setJSON(['ok' => true, 'message' => lang('Suppliers.messages.updated'), 'data' => $row]);
         return redirect()->to(site_url('suppliers'))->with('success', lang('Suppliers.messages.updated'));
     }
 
@@ -127,9 +119,7 @@ class SupplierController extends BaseController
         authorize('suppliers.delete');
         $tenantId = Services::context()->requireTenantId();
         $supplier = $this->findRow($tenantId, $id);
-        if ($supplier === null) {
-            return redirect()->to(site_url('suppliers'))->with('error', lang('Suppliers.messages.not_found'));
-        }
+        if ($supplier === null) return $this->failNotFound(lang('Suppliers.messages.not_found'));
 
         $db = Database::connect();
         $db->transException(true)->transStart();
@@ -139,15 +129,35 @@ class SupplierController extends BaseController
             $db->transComplete();
         } catch (\Throwable $e) {
             $db->transRollback();
-            return redirect()->to(site_url('suppliers'))->with('error', 'Unable to delete supplier.');
+            return $this->failServer('Unable to delete supplier.');
         }
-
+        if ($this->wantsJson()) return $this->response->setJSON(['ok' => true, 'message' => lang('Suppliers.messages.deleted'), 'id' => $id]);
         return redirect()->to(site_url('suppliers'))->with('success', lang('Suppliers.messages.deleted'));
     }
 
-    /**
-     * @return array{0:string,1:string}
-     */
+    /** @return list<array<string,mixed>> */
+    private function rows(int $tenantId): array
+    {
+        $suppliers = Database::connect()->table('suppliers')
+            ->select('suppliers.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address')
+            ->join('people', 'people.id = suppliers.person_id', 'left')
+            ->where('suppliers.tenant_id', $tenantId)
+            ->orderBy('suppliers.company_name', 'ASC')
+            ->get()->getResultArray();
+        foreach ($suppliers as $i => $row) { $suppliers[$i]['contact_name'] = PersonModel::displayName($row); }
+        return $suppliers;
+    }
+
+    private function wantsJson(): bool
+    {
+        return $this->request->isAJAX() || str_contains((string) $this->request->getHeaderLine('Accept'), 'application/json');
+    }
+    /** @param array<string,string> $errors */
+    private function failValidation(array $errors) { return $this->wantsJson() ? $this->response->setStatusCode(422)->setJSON(['ok'=>false,'message'=>'Validation failed.','errors'=>$errors]) : redirect()->back()->withInput()->with('errors',$errors); }
+    private function failNotFound(string $message) { return $this->wantsJson() ? $this->response->setStatusCode(404)->setJSON(['ok'=>false,'message'=>$message]) : redirect()->to(site_url('suppliers'))->with('error',$message); }
+    private function failServer(string $message) { return $this->wantsJson() ? $this->response->setStatusCode(500)->setJSON(['ok'=>false,'message'=>$message]) : redirect()->back()->withInput()->with('error',$message); }
+
+    /** @return array{0:string,1:string} */
     private function nameParts(): array
     {
         $first = trim((string) $this->request->getPost('first_name'));
@@ -158,15 +168,11 @@ class SupplierController extends BaseController
             $first = trim((string) ($parts[0] ?? ''));
             $last  = trim((string) ($parts[1] ?? ''));
         }
-        if (strlen($first) > 100 || strlen($last) > 100) {
-            return ['', ''];
-        }
+        if (strlen($first) > 100 || strlen($last) > 100) return ['', ''];
         return [$first, $last];
     }
 
-    /**
-     * @return array<string,mixed>
-     */
+    /** @return array<string,mixed> */
     private function personPayload(string $firstName, string $lastName): array
     {
         return [
@@ -179,9 +185,7 @@ class SupplierController extends BaseController
         ];
     }
 
-    /**
-     * @return array<string,mixed>|null
-     */
+    /** @return array<string,mixed>|null */
     private function findRow(int $tenantId, int $id): ?array
     {
         $row = Database::connect()->table('suppliers')
@@ -190,9 +194,7 @@ class SupplierController extends BaseController
             ->where('suppliers.tenant_id', $tenantId)
             ->where('suppliers.id', $id)
             ->get()->getRowArray();
-        if (! is_array($row)) {
-            return null;
-        }
+        if (! is_array($row)) return null;
         $row['contact_name'] = PersonModel::displayName($row);
         return $row;
     }

@@ -18,32 +18,28 @@ class CustomerController extends BaseController
         authorize('customers.view');
         $tenantId = Services::context()->requireTenantId();
         $q = (string) $this->request->getGet('q');
+        $rows = $this->rows($tenantId, $q);
 
-        $builder = Database::connect()->table('customers')
-            ->select('customers.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address, people.notes')
-            ->join('people', 'people.id = customers.person_id', 'left')
-            ->where('customers.tenant_id', $tenantId);
-
-        if ($q !== '') {
-            $builder->groupStart()
-                ->like('people.first_name', $q)
-                ->orLike('people.last_name', $q)
-                ->orLike('people.phone', $q)
-                ->orLike('people.tax_id', $q)
-                ->orLike('people.email', $q)
-                ->groupEnd();
-        }
-
-        $customers = $builder->orderBy('people.first_name', 'ASC')->orderBy('people.last_name', 'ASC')->get()->getResultArray();
-        foreach ($customers as $i => $row) {
-            $customers[$i]['full_name'] = PersonModel::displayName($row);
+        if ($this->wantsJson()) {
+            return $this->response->setJSON(['ok' => true, 'data' => $rows]);
         }
 
         return view('customers/index', array_merge($this->adminContextData(), [
             'pageTitle' => lang('Customers.title'),
-            'customers' => $customers,
+            'customers' => $rows,
             'q' => $q,
         ]));
+    }
+
+    public function show(int $id)
+    {
+        authorize('customers.view');
+        $tenantId = Services::context()->requireTenantId();
+        $customer = $this->findRow($tenantId, $id);
+        if ($customer === null) {
+            return $this->response->setStatusCode(404)->setJSON(['ok' => false, 'message' => lang('Customers.messages.not_found')]);
+        }
+        return $this->response->setJSON(['ok' => true, 'data' => $customer]);
     }
 
     public function create()
@@ -61,7 +57,7 @@ class CustomerController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         [$firstName, $lastName] = $this->nameParts();
         if ($firstName === '') {
-            return redirect()->back()->withInput()->with('error', 'First name is required (max 100 chars).');
+            return $this->failValidation(['first_name' => 'First name is required (max 100 chars).']);
         }
 
         $db = Database::connect();
@@ -82,9 +78,13 @@ class CustomerController extends BaseController
             $db->transComplete();
         } catch (\Throwable $e) {
             $db->transRollback();
-            return redirect()->back()->withInput()->with('error', 'Unable to create customer.');
+            return $this->failServer('Unable to create customer.');
         }
 
+        $row = $this->findRow($tenantId, (int) $customerId);
+        if ($this->wantsJson()) {
+            return $this->response->setJSON(['ok' => true, 'message' => lang('Customers.messages.created'), 'data' => $row]);
+        }
         return redirect()->to(site_url('customers'))->with('success', lang('Customers.messages.created'));
     }
 
@@ -108,14 +108,18 @@ class CustomerController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $customer = $this->findRow($tenantId, $id);
         if ($customer === null) {
-            return redirect()->to(site_url('customers'))->with('error', lang('Customers.messages.not_found'));
+            return $this->failNotFound(lang('Customers.messages.not_found'));
         }
         [$firstName, $lastName] = $this->nameParts();
         if ($firstName === '') {
-            return redirect()->back()->withInput()->with('error', 'First name is required (max 100 chars).');
+            return $this->failValidation(['first_name' => 'First name is required (max 100 chars).']);
         }
 
         (new PersonModel())->forTenant($tenantId)->update((int) $customer['person_id'], $this->personPayload($firstName, $lastName));
+        $row = $this->findRow($tenantId, $id);
+        if ($this->wantsJson()) {
+            return $this->response->setJSON(['ok' => true, 'message' => lang('Customers.messages.updated'), 'data' => $row]);
+        }
         return redirect()->to(site_url('customers'))->with('success', lang('Customers.messages.updated'));
     }
 
@@ -125,7 +129,7 @@ class CustomerController extends BaseController
         $tenantId = Services::context()->requireTenantId();
         $customer = $this->findRow($tenantId, $id);
         if ($customer === null) {
-            return redirect()->to(site_url('customers'))->with('error', lang('Customers.messages.not_found'));
+            return $this->failNotFound(lang('Customers.messages.not_found'));
         }
 
         $db = Database::connect();
@@ -136,10 +140,72 @@ class CustomerController extends BaseController
             $db->transComplete();
         } catch (\Throwable $e) {
             $db->transRollback();
-            return redirect()->to(site_url('customers'))->with('error', 'Unable to delete customer.');
+            return $this->failServer('Unable to delete customer.');
         }
 
+        if ($this->wantsJson()) {
+            return $this->response->setJSON(['ok' => true, 'message' => lang('Customers.messages.deleted'), 'id' => $id]);
+        }
         return redirect()->to(site_url('customers'))->with('success', lang('Customers.messages.deleted'));
+    }
+
+    /**
+     * @return list<array<string,mixed>>
+     */
+    private function rows(int $tenantId, string $q = ''): array
+    {
+        $builder = Database::connect()->table('customers')
+            ->select('customers.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address, people.notes')
+            ->join('people', 'people.id = customers.person_id', 'left')
+            ->where('customers.tenant_id', $tenantId);
+
+        if ($q !== '') {
+            $builder->groupStart()
+                ->like('people.first_name', $q)
+                ->orLike('people.last_name', $q)
+                ->orLike('people.phone', $q)
+                ->orLike('people.tax_id', $q)
+                ->orLike('people.email', $q)
+                ->groupEnd();
+        }
+
+        $customers = $builder->orderBy('people.first_name', 'ASC')->orderBy('people.last_name', 'ASC')->get()->getResultArray();
+        foreach ($customers as $i => $row) {
+            $customers[$i]['full_name'] = PersonModel::displayName($row);
+        }
+        return $customers;
+    }
+
+    private function wantsJson(): bool
+    {
+        return $this->request->isAJAX() || str_contains((string) $this->request->getHeaderLine('Accept'), 'application/json');
+    }
+
+    /**
+     * @param array<string,string> $errors
+     */
+    private function failValidation(array $errors)
+    {
+        if ($this->wantsJson()) {
+            return $this->response->setStatusCode(422)->setJSON(['ok' => false, 'message' => 'Validation failed.', 'errors' => $errors]);
+        }
+        return redirect()->back()->withInput()->with('errors', $errors);
+    }
+
+    private function failNotFound(string $message)
+    {
+        if ($this->wantsJson()) {
+            return $this->response->setStatusCode(404)->setJSON(['ok' => false, 'message' => $message]);
+        }
+        return redirect()->to(site_url('customers'))->with('error', $message);
+    }
+
+    private function failServer(string $message)
+    {
+        if ($this->wantsJson()) {
+            return $this->response->setStatusCode(500)->setJSON(['ok' => false, 'message' => $message]);
+        }
+        return redirect()->back()->withInput()->with('error', $message);
     }
 
     /**

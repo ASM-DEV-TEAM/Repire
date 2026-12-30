@@ -1,4 +1,4 @@
-<?= $this->extend('layouts/adminlte') ?>
+<?= $this->extend('layouts/admin') ?>
 <?= $this->section('content') ?>
 <div class="row g-3">
     <div class="col-12">
@@ -61,7 +61,7 @@
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive">
-                    <table class="table table-hover table-striped align-middle mb-0">
+                    <table class="table table-hover table-striped align-middle mb-0" data-repire-table="true">
                         <thead class="table-light">
                             <tr>
                                 <th>Code</th>
@@ -105,3 +105,4 @@
     </div>
 </div>
 <?= $this->endSection() ?>
+

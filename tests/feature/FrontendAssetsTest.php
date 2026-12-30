@@ -42,6 +42,7 @@ final class FrontendAssetsTest extends CIUnitTestCase
     private function requiredRepireAppFiles(): array
     {
         return [
+            'public/assets/css/theme.css',
             'public/assets/css/repire.css',
             'public/assets/js/repire.js',
         ];
@@ -73,6 +74,7 @@ final class FrontendAssetsTest extends CIUnitTestCase
             $this->assertGreaterThan(0, filesize($fullPath), "Empty Repire asset: {$relativePath}");
         }
 
+        $this->assertFileDoesNotExist($this->assetsPath('css/theme.css'));
         $this->assertFileDoesNotExist($this->assetsPath('css/repire.css'));
         $this->assertFileDoesNotExist($this->assetsPath('js/repire.js'));
         $this->assertDirectoryDoesNotExist($this->appRoot('public/assets/repire'));
@@ -185,7 +187,7 @@ final class FrontendAssetsTest extends CIUnitTestCase
     public function testLayoutsLoadPinnedAssetsWithoutStandaloneBootstrapCss(): void
     {
         $layoutFiles = [
-            APPPATH . 'Views/layouts/adminlte.php',
+            APPPATH . 'Views/layouts/admin.php',
             APPPATH . 'Views/layouts/public.php',
             APPPATH . 'Views/layouts/print.php',
         ];
@@ -197,29 +199,65 @@ final class FrontendAssetsTest extends CIUnitTestCase
             $this->assertStringContainsString('assets/adminlte/icons/bootstrap-icons.min.css', $source);
         }
 
-        $adminLayout = (string) file_get_contents(APPPATH . 'Views/layouts/adminlte.php');
+        $adminLayout = (string) file_get_contents(APPPATH . 'Views/layouts/admin.php');
 
         $this->assertStringContainsString('assets/adminlte/css/adminlte.min.css', $adminLayout);
         $this->assertStringContainsString('assets/adminlte/js/bootstrap.bundle.min.js', $adminLayout);
         $this->assertStringContainsString('assets/adminlte/js/adminlte.min.js', $adminLayout);
+        $this->assertStringContainsString('assets/adminlte/plugins/tabulator/tabulator_bootstrap5.min.css', $adminLayout);
+        $this->assertStringContainsString('assets/adminlte/plugins/tabulator/tabulator.min.js', $adminLayout);
+        $this->assertStringContainsString('assets/css/theme.css', $adminLayout);
         $this->assertStringContainsString('assets/css/repire.css', $adminLayout);
         $this->assertStringContainsString('assets/js/repire.js', $adminLayout);
+        $this->assertStringNotContainsString('assets/adminlte/css/theme.css', $adminLayout);
         $this->assertStringNotContainsString('assets/adminlte/css/repire.css', $adminLayout);
         $this->assertStringNotContainsString('assets/adminlte/js/repire.js', $adminLayout);
         $this->assertStringNotContainsString('assets/repire/', $adminLayout);
+        $this->assertTrue(
+            strpos($adminLayout, 'assets/css/theme.css') < strpos($adminLayout, 'assets/css/repire.css'),
+            'theme.css must load before repire.css'
+        );
 
         $publicLayout = (string) file_get_contents(APPPATH . 'Views/layouts/public.php');
 
+        $this->assertStringContainsString('assets/css/theme.css', $publicLayout);
         $this->assertStringContainsString('assets/css/repire.css', $publicLayout);
         $this->assertStringContainsString('assets/js/repire.js', $publicLayout);
+        $this->assertStringNotContainsString('assets/adminlte/css/theme.css', $publicLayout);
         $this->assertStringNotContainsString('assets/adminlte/css/repire.css', $publicLayout);
         $this->assertStringNotContainsString('assets/adminlte/js/repire.js', $publicLayout);
         $this->assertStringNotContainsString('assets/repire/', $publicLayout);
     }
 
+    public function testTabulatorAssetsAreVendoredOfflineWithLicense(): void
+    {
+        $required = [
+            'plugins/tabulator/tabulator.min.js',
+            'plugins/tabulator/tabulator.min.css',
+            'plugins/tabulator/tabulator_bootstrap5.min.css',
+            'licenses/Tabulator-LICENSE.txt',
+        ];
+
+        foreach ($required as $relativePath) {
+            $fullPath = $this->assetsPath($relativePath);
+            $this->assertFileExists($fullPath, "Missing vendored Tabulator asset: {$relativePath}");
+            $this->assertGreaterThan(0, filesize($fullPath), "Empty vendored Tabulator asset: {$relativePath}");
+        }
+
+        $jsHeader = substr((string) file_get_contents($this->assetsPath('plugins/tabulator/tabulator.min.js')), 0, 256);
+        $this->assertStringContainsString('Tabulator v6.3.1', $jsHeader);
+
+        $license = (string) file_get_contents($this->assetsPath('licenses/Tabulator-LICENSE.txt'));
+        $this->assertStringContainsString('MIT', $license);
+
+        $readme = (string) file_get_contents($this->assetsPath('README.md'));
+        $this->assertStringContainsString('Tabulator', $readme);
+        $this->assertStringContainsString('6.3.1', $readme);
+    }
+
     public function testSidebarUsesCurrentAdminLteAccessibleMarkup(): void
     {
-        $sidebar = (string) file_get_contents(APPPATH . 'Views/partials/sidebar.php');
+        $sidebar = (string) file_get_contents(APPPATH . 'Views/partials/admin/sidebar.php');
 
         $this->assertStringContainsString('data-lte-toggle="treeview"', $sidebar);
         $this->assertStringNotContainsString('role="menu"', $sidebar);

@@ -1,4 +1,4 @@
-<?= $this->extend('layouts/adminlte') ?>
+<?= $this->extend('layouts/admin') ?>
 <?= $this->section('content') ?>
 <?php
 $subscriptionRow = is_array($subscription ?? null) ? $subscription : null;
@@ -36,7 +36,7 @@ $statusBadge = match ($status) {
                         <dd class="col-sm-8"><?= esc((string) ($subscriptionRow['status'] ?? '')) ?></dd>
 
                         <dt class="col-sm-4 text-body-secondary">Expires</dt>
-                        <dd class="col-sm-8"><?= esc((string) ($subscriptionRow['expires_at'] ?? '—')) ?></dd>
+                        <dd class="col-sm-8"><?= esc((string) ($subscriptionRow['expires_at'] ?? 'â€”')) ?></dd>
 
                         <dt class="col-sm-4 text-body-secondary">Branch limit</dt>
                         <dd class="col-sm-8 tabular-nums"><?= esc((string) ($branchLimit ?? '')) ?></dd>
