@@ -45,9 +45,19 @@ final class PartyLedgerService
             throw new RuntimeException('amount_delta_cents must not be zero.');
         }
 
-        $db       = $this->db ?? Database::connect();
-        $tenantId = $tenantId ?? Services::context()->requireTenantId();
-        $now      = Time::now()->toDateTimeString();
+        $db              = $this->db ?? Database::connect();
+        $context         = Services::context();
+        $contextTenantId = method_exists($context, 'tenantId') ? $context->tenantId() : null;
+
+        if ($tenantId !== null) {
+            if ($contextTenantId !== null && $contextTenantId !== $tenantId) {
+                throw new RuntimeException('Tenant context mismatch.');
+            }
+        } else {
+            $tenantId = $context->requireTenantId();
+        }
+
+        $now = Time::now()->toDateTimeString();
 
         $balance = $db->table('party_balances')
             ->where('tenant_id', $tenantId)

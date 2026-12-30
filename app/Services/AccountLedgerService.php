@@ -41,10 +41,19 @@ final class AccountLedgerService implements AccountLedgerInterface
             throw new RuntimeException('amount_delta_cents must not be zero.');
         }
 
-        $db       = $this->db ?? Database::connect();
-        $context  = Services::context();
-        $tenantId = $tenantId ?? $context->requireTenantId();
-        $now      = Time::now()->toDateTimeString();
+        $db              = $this->db ?? Database::connect();
+        $context         = Services::context();
+        $contextTenantId = method_exists($context, 'tenantId') ? $context->tenantId() : null;
+
+        if ($tenantId !== null) {
+            if ($contextTenantId !== null && $contextTenantId !== $tenantId) {
+                throw new RuntimeException('Tenant context mismatch.');
+            }
+        } else {
+            $tenantId = $context->requireTenantId();
+        }
+
+        $now = Time::now()->toDateTimeString();
 
         $db->transException(true)->transStart();
 

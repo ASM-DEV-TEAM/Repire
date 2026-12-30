@@ -167,6 +167,35 @@ final class AccountingLedgerTest extends CIUnitTestCase
         (new AccountLedgerService(Database::connect()))->post($accA, 100, null, 'manual', 1, null, $b);
     }
 
+    public function testTenantSourceMismatchIsRejected(): void
+    {
+        $a    = $this->createTenant('CtxA');
+        $b    = $this->createTenant('CtxB');
+        $accB = $this->createAccount($b, 'CASH-B', 'cash');
+
+        Services::context()->setTenantId($a);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Tenant context mismatch.');
+        (new AccountLedgerService(Database::connect()))->post($accB, 100, null, 'manual', 1, null, $b);
+    }
+
+    public function testPaymentServiceRejectsTenantMismatch(): void
+    {
+        $a        = $this->createTenant('PayA');
+        $b        = $this->createTenant('PayB');
+        $branchB  = $this->createBranch($b);
+        $cashB    = $this->createAccount($b, 'CASH-B', 'cash', $branchB);
+
+        Services::context()->setTenantId($a);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Tenant context mismatch.');
+        (new PaymentService(Database::connect()))->recordPayment('manual_bill', 1, [
+            ['method' => 'cash', 'account_id' => $cashB, 'amount_cents' => 1000],
+        ], null, null, $branchB, null, 'x', null, $b);
+    }
+
     private function createTenant(string $name): int
     {
         $db = Database::connect();

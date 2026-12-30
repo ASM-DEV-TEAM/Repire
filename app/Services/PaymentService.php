@@ -36,9 +36,9 @@ final class PaymentService
         ?int $actorUserId = null,
         ?int $tenantId = null
     ): array {
-        $tenantId = $tenantId ?? Services::context()->requireTenantId();
+        $tenantId    = $this->resolveTenantId($tenantId);
         $actorUserId = $actorUserId ?? $this->currentUserId();
-        $branchId = $branchId ?? $this->currentBranchId();
+        $branchId    = $branchId ?? $this->currentBranchId();
         $now = Time::now()->toDateTimeString();
 
         if ($branchId === null) {
@@ -224,7 +224,7 @@ final class PaymentService
         }
         $this->requireParty($partyType, $partyId);
 
-        $tenantId    = $tenantId ?? Services::context()->requireTenantId();
+        $tenantId    = $this->resolveTenantId($tenantId);
         $actorUserId = $actorUserId ?? $this->currentUserId();
         $branchId    = $branchId ?? $this->currentBranchId();
         $now         = Time::now()->toDateTimeString();
@@ -315,7 +315,7 @@ final class PaymentService
         }
         $this->requireParty($partyType, $partyId);
 
-        $tenantId    = $tenantId ?? Services::context()->requireTenantId();
+        $tenantId    = $this->resolveTenantId($tenantId);
         $actorUserId = $actorUserId ?? $this->currentUserId();
         $branchId    = $branchId ?? $this->currentBranchId();
         $now         = Time::now()->toDateTimeString();
@@ -375,6 +375,22 @@ final class PaymentService
         $db->transComplete();
 
         return ['payment_id' => (int) $paymentId, 'payment_no' => $paymentNo, 'total_cents' => $amountCents];
+    }
+
+    private function resolveTenantId(?int $tenantId): int
+    {
+        $context         = Services::context();
+        $contextTenantId = method_exists($context, 'tenantId') ? $context->tenantId() : null;
+
+        if ($tenantId !== null) {
+            if ($contextTenantId !== null && $contextTenantId !== $tenantId) {
+                throw new RuntimeException('Tenant context mismatch.');
+            }
+
+            return $tenantId;
+        }
+
+        return $context->requireTenantId();
     }
 
     private function nextPaymentNo(int $tenantId): string
