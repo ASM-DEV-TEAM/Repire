@@ -4,8 +4,8 @@ declare(strict_types=1);
 namespace App\Controllers\Tenant;
 
 use App\Controllers\BaseController;
+use App\Models\PartnerModel;
 use App\Models\PersonModel;
-use App\Models\SupplierModel;
 use Config\Database;
 use Config\Services;
 
@@ -64,10 +64,10 @@ class SupplierController extends BaseController
         try {
             $personId = (new PersonModel())->forTenant($tenantId)->insert($this->personPayload($firstName, $lastName));
             if (! is_int($personId) || $personId <= 0) throw new \RuntimeException('person');
-            $supplierId = (new SupplierModel())->forTenant($tenantId)->insert([
-                'person_id' => $personId, 'company_name' => $company, 'is_active' => 1,
+            $supplierId = (new PartnerModel())->forTenant($tenantId)->insert([
+                'person_id' => $personId, 'type' => 'supplier', 'company_name' => $company, 'is_active' => 1, 'is_walk_in' => 0,
             ]);
-            if (! is_int($supplierId) || $supplierId <= 0) throw new \RuntimeException('supplier');
+            if (! is_int($supplierId) || $supplierId <= 0) throw new \RuntimeException('partner');
             $db->transComplete();
         } catch (\Throwable $e) {
             $db->transRollback();
@@ -106,7 +106,7 @@ class SupplierController extends BaseController
         $db->transException(true)->transStart();
         try {
             (new PersonModel())->forTenant($tenantId)->update((int) $supplier['person_id'], $this->personPayload($firstName, $lastName));
-            (new SupplierModel())->forTenant($tenantId)->update($id, ['company_name' => $company]);
+            (new PartnerModel())->forTenant($tenantId)->update($id, ['company_name' => $company]);
             $db->transComplete();
         } catch (\Throwable $e) {
             $db->transRollback();
@@ -127,7 +127,7 @@ class SupplierController extends BaseController
         $db = Database::connect();
         $db->transException(true)->transStart();
         try {
-            (new SupplierModel())->forTenant($tenantId)->delete($id);
+            (new PartnerModel())->forTenant($tenantId)->delete($id);
             (new PersonModel())->forTenant($tenantId)->delete((int) $supplier['person_id']);
             $db->transComplete();
         } catch (\Throwable $e) {
@@ -141,11 +141,15 @@ class SupplierController extends BaseController
     /** @return list<array<string,mixed>> */
     private function rows(int $tenantId): array
     {
-        $suppliers = Database::connect()->table('suppliers')
-            ->select('suppliers.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address')
-            ->join('people', 'people.id = suppliers.person_id', 'left')
-            ->where('suppliers.tenant_id', $tenantId)
-            ->orderBy('suppliers.company_name', 'ASC')
+        $suppliers = Database::connect()->table('partners')
+            ->select('partners.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address')
+            ->join('people', 'people.id = partners.person_id', 'left')
+            ->where('partners.tenant_id', $tenantId)
+            ->groupStart()
+                ->where('partners.type', 'supplier')
+                ->orWhere('partners.type', 'both')
+            ->groupEnd()
+            ->orderBy('partners.company_name', 'ASC')
             ->get()->getResultArray();
         foreach ($suppliers as $i => $row) { $suppliers[$i]['contact_name'] = PersonModel::displayName($row); }
         return $suppliers;
@@ -191,11 +195,15 @@ class SupplierController extends BaseController
     /** @return array<string,mixed>|null */
     private function findRow(int $tenantId, int $id): ?array
     {
-        $row = Database::connect()->table('suppliers')
-            ->select('suppliers.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address')
-            ->join('people', 'people.id = suppliers.person_id', 'left')
-            ->where('suppliers.tenant_id', $tenantId)
-            ->where('suppliers.id', $id)
+        $row = Database::connect()->table('partners')
+            ->select('partners.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address')
+            ->join('people', 'people.id = partners.person_id', 'left')
+            ->where('partners.tenant_id', $tenantId)
+            ->where('partners.id', $id)
+            ->groupStart()
+                ->where('partners.type', 'supplier')
+                ->orWhere('partners.type', 'both')
+            ->groupEnd()
             ->get()->getRowArray();
         if (! is_array($row)) return null;
         $row['contact_name'] = PersonModel::displayName($row);

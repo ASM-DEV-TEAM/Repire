@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers\Tenant;
 
 use App\Controllers\BaseController;
-use App\Models\CustomerModel;
+use App\Models\PartnerModel;
 use App\Models\PersonModel;
 use Config\Database;
 use Config\Services;
@@ -17,7 +17,7 @@ class CustomerController extends BaseController
     {
         authorize('customers.view');
         $tenantId = Services::context()->requireTenantId();
-        $q = (string) $this->request->getGet('q');
+        $q = trim((string) $this->request->getGet('q'));
         $rows = $this->rows($tenantId, $q);
 
         if ($this->wantsJson()) {
@@ -69,13 +69,15 @@ class CustomerController extends BaseController
             if (! is_int($personId) || $personId <= 0) {
                 throw new \RuntimeException('person');
             }
-            $customerId = (new CustomerModel())->forTenant($tenantId)->insert([
+            $partnerId = (new PartnerModel())->forTenant($tenantId)->insert([
                 'person_id'  => $personId,
+                'type'       => 'customer',
                 'code'       => 'C-' . uniqid(),
                 'is_walk_in' => 0,
+                'is_active'  => 1,
             ]);
-            if (! is_int($customerId) || $customerId <= 0) {
-                throw new \RuntimeException('customer');
+            if (! is_int($partnerId) || $partnerId <= 0) {
+                throw new \RuntimeException('partner');
             }
             $db->transComplete();
         } catch (\Throwable $e) {
@@ -83,7 +85,7 @@ class CustomerController extends BaseController
             return $this->failServer('Unable to create customer.');
         }
 
-        $row = $this->findRow($tenantId, (int) $customerId);
+        $row = $this->findRow($tenantId, (int) $partnerId);
         if ($this->wantsJson()) {
             return $this->response->setJSON(['ok' => true, 'message' => lang('Customers.messages.created'), 'data' => $row]);
         }
@@ -138,7 +140,7 @@ class CustomerController extends BaseController
         $db = Database::connect();
         $db->transException(true)->transStart();
         try {
-            (new CustomerModel())->forTenant($tenantId)->delete($id);
+            (new PartnerModel())->forTenant($tenantId)->delete($id);
             (new PersonModel())->forTenant($tenantId)->delete((int) $customer['person_id']);
             $db->transComplete();
         } catch (\Throwable $e) {
@@ -152,15 +154,17 @@ class CustomerController extends BaseController
         return redirect()->to(site_url('customers'))->with('success', lang('Customers.messages.deleted'));
     }
 
-    /**
-     * @return list<array<string,mixed>>
-     */
+    /** @return list<array<string,mixed>> */
     private function rows(int $tenantId, string $q = ''): array
     {
-        $builder = Database::connect()->table('customers')
-            ->select('customers.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address, people.notes')
-            ->join('people', 'people.id = customers.person_id', 'left')
-            ->where('customers.tenant_id', $tenantId);
+        $builder = Database::connect()->table('partners')
+            ->select('partners.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address, people.notes')
+            ->join('people', 'people.id = partners.person_id', 'left')
+            ->where('partners.tenant_id', $tenantId)
+            ->groupStart()
+                ->where('partners.type', 'customer')
+                ->orWhere('partners.type', 'both')
+            ->groupEnd();
 
         if ($q !== '') {
             $builder->groupStart()
@@ -169,7 +173,8 @@ class CustomerController extends BaseController
                 ->orLike('people.phone', $q)
                 ->orLike('people.tax_id', $q)
                 ->orLike('people.email', $q)
-                ->groupEnd();
+                ->orLike('partners.company_name', $q)
+            ->groupEnd();
         }
 
         $customers = $builder->orderBy('people.first_name', 'ASC')->orderBy('people.last_name', 'ASC')->get()->getResultArray();
@@ -184,9 +189,7 @@ class CustomerController extends BaseController
         return $this->request->isAJAX() || str_contains((string) $this->request->getHeaderLine('Accept'), 'application/json');
     }
 
-    /**
-     * @param array<string,string> $errors
-     */
+    /** @param array<string,string> $errors */
     private function failValidation(array $errors)
     {
         if ($this->wantsJson()) {
@@ -211,9 +214,7 @@ class CustomerController extends BaseController
         return redirect()->back()->withInput()->with('error', $message);
     }
 
-    /**
-     * @return array{0:string,1:string}
-     */
+    /** @return array{0:string,1:string} */
     private function nameParts(): array
     {
         $first = trim((string) $this->request->getPost('first_name'));
@@ -230,9 +231,7 @@ class CustomerController extends BaseController
         return [$first, $last];
     }
 
-    /**
-     * @return array<string,mixed>
-     */
+    /** @return array<string,mixed> */
     private function personPayload(string $firstName, string $lastName): array
     {
         return [
@@ -246,16 +245,18 @@ class CustomerController extends BaseController
         ];
     }
 
-    /**
-     * @return array<string,mixed>|null
-     */
+    /** @return array<string,mixed>|null */
     private function findRow(int $tenantId, int $id): ?array
     {
-        $row = Database::connect()->table('customers')
-            ->select('customers.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address, people.notes')
-            ->join('people', 'people.id = customers.person_id', 'left')
-            ->where('customers.tenant_id', $tenantId)
-            ->where('customers.id', $id)
+        $row = Database::connect()->table('partners')
+            ->select('partners.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address, people.notes')
+            ->join('people', 'people.id = partners.person_id', 'left')
+            ->where('partners.tenant_id', $tenantId)
+            ->where('partners.id', $id)
+            ->groupStart()
+                ->where('partners.type', 'customer')
+                ->orWhere('partners.type', 'both')
+            ->groupEnd()
             ->get()->getRowArray();
         if (! is_array($row)) {
             return null;
