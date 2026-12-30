@@ -30,6 +30,7 @@ $routes->group('', ['namespace' => 'App\Controllers\Tenant'], static function (R
     $routes->post('branch/switch', 'BranchSwitchController::switch');
 
     $routes->get('employee', 'EmployeeController::index');
+    $routes->get('employee/(:num)', 'EmployeeController::show/$1');
     $routes->get('employee/(:num)/edit', 'EmployeeController::edit/$1');
     $routes->post('employee', 'EmployeeController::create');
     $routes->post('employee/invites', 'EmployeeController::invite');
@@ -48,6 +49,7 @@ $routes->group('', ['namespace' => 'App\Controllers\Tenant'], static function (R
     $routes->get('customers', 'CustomerController::index');
     $routes->get('customers/create', 'CustomerController::create');
     $routes->post('customers', 'CustomerController::store');
+    $routes->get('customers/(:num)', 'CustomerController::show/$1');
     $routes->get('customers/(:num)/edit', 'CustomerController::edit/$1');
     $routes->post('customers/(:num)', 'CustomerController::update/$1');
     $routes->post('customers/(:num)/delete', 'CustomerController::delete/$1');
@@ -55,6 +57,7 @@ $routes->group('', ['namespace' => 'App\Controllers\Tenant'], static function (R
     $routes->get('suppliers', 'SupplierController::index');
     $routes->get('suppliers/create', 'SupplierController::create');
     $routes->post('suppliers', 'SupplierController::store');
+    $routes->get('suppliers/(:num)', 'SupplierController::show/$1');
     $routes->get('suppliers/(:num)/edit', 'SupplierController::edit/$1');
     $routes->post('suppliers/(:num)', 'SupplierController::update/$1');
     $routes->post('suppliers/(:num)/delete', 'SupplierController::delete/$1');

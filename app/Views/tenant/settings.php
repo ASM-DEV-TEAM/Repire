@@ -1,4 +1,4 @@
-<?= $this->extend('layouts/adminlte') ?>
+<?= $this->extend('layouts/admin') ?>
 <?= $this->section('content') ?>
 <?php
 $tenantRow     = is_array($tenant ?? null) ? $tenant : [];

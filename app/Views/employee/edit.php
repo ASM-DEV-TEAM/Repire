@@ -1,5 +1,5 @@
 <?php declare(strict_types=1); ?>
-<?= $this->extend('layouts/adminlte') ?>
+<?= $this->extend('layouts/admin') ?>
 <?= $this->section('content') ?>
 <?php $employeeRow = is_array($employee ?? null) ? $employee : []; ?>
 <div class="row">
@@ -42,3 +42,4 @@
     </div>
 </div>
 <?= $this->endSection() ?>
+

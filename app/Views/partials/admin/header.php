@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 /**
  * AdminLTE 4 Top Header Shell (`app/Views/partials/header.php`)
- * Houses the sidebar toggle, mobile brand, and delegates navigation links to `partials/navbar.php`.
+ * Houses the sidebar toggle, mobile brand, and delegates navigation links to `partials/admin/navbar.php`.
  *
  * @var string|null $tenantName
  * @var bool        $isPlatformScope
@@ -42,6 +42,6 @@ $platformMode = $isPlatformScope ?? false;
         </div>
 
         <!-- Header Right: Navigation Bar Items (Branch Switcher, Quick Actions, User Menu) -->
-        <?= $this->include('partials/navbar') ?>
+        <?= $this->include('partials/admin/navbar') ?>
     </div>
 </header>
