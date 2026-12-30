@@ -8,11 +8,10 @@ use App\Controllers\BaseController;
 use App\Models\AccountModel;
 use App\Models\AccountTransactionModel;
 use App\Models\CashShiftModel;
-use App\Models\CustomerModel;
 use App\Models\ExpenseModel;
+use App\Models\PartnerModel;
 use App\Models\PartyBalanceModel;
 use App\Models\PaymentModel;
-use App\Models\SupplierModel;
 use App\Services\AccountLedgerService;
 use App\Services\PaymentService;
 use CodeIgniter\I18n\Time;
@@ -40,8 +39,9 @@ final class AccountingController extends BaseController
         $payments = $branchId
             ? (new PaymentModel())->forTenant($tenantId)->forBranch($branchId)->orderBy('id', 'DESC')->findAll(20)
             : [];
-        $customers = (new CustomerModel())->forTenant($tenantId)->orderBy('id', 'DESC')->findAll(100);
-        $suppliers = (new SupplierModel())->forTenant($tenantId)->orderBy('id', 'DESC')->findAll(100);
+        $partnerModel = new PartnerModel();
+        $customers    = $partnerModel->scopeRole('customer', $tenantId)->orderBy('id', 'DESC')->findAll(100);
+        $suppliers    = $partnerModel->scopeRole('supplier', $tenantId)->orderBy('id', 'DESC')->findAll(100);
 
         return view('Modules\Accounting\Views\index', [
             'title' => 'Accounting & Cashups',

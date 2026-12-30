@@ -1,15 +1,16 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Controllers\Tenant;
 
 use App\Controllers\BaseController;
+use App\Models\PartnerModel;
 use App\Models\PersonModel;
-use App\Models\SupplierModel;
 use Config\Database;
 use Config\Services;
 
-class SupplierController extends BaseController
+final class SupplierController extends BaseController
 {
     protected ?string $permissionPrefix = 'suppliers';
 
@@ -18,11 +19,15 @@ class SupplierController extends BaseController
         authorize('suppliers.view');
         $tenantId = Services::context()->requireTenantId();
 
-        $suppliers = Database::connect()->table('suppliers')
-            ->select('suppliers.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address')
-            ->join('people', 'people.id = suppliers.person_id', 'left')
-            ->where('suppliers.tenant_id', $tenantId)
-            ->orderBy('suppliers.company_name', 'ASC')
+        $suppliers = Database::connect()->table('partners')
+            ->select('partners.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address')
+            ->join('people', 'people.id = partners.person_id', 'left')
+            ->where('partners.tenant_id', $tenantId)
+            ->groupStart()
+                ->where('partners.type', 'supplier')
+                ->orWhere('partners.type', 'both')
+            ->groupEnd()
+            ->orderBy('partners.company_name', 'ASC')
             ->get()->getResultArray();
 
         foreach ($suppliers as $i => $row) {
@@ -30,7 +35,7 @@ class SupplierController extends BaseController
         }
 
         return view('suppliers/index', array_merge($this->adminContextData(), [
-            'pageTitle' => lang('Suppliers.title'),
+            'pageTitle' => 'Suppliers',
             'suppliers' => $suppliers,
         ]));
     }
@@ -39,7 +44,7 @@ class SupplierController extends BaseController
     {
         authorize('suppliers.create');
         return view('suppliers/form', array_merge($this->adminContextData(), [
-            'pageTitle' => lang('Suppliers.create'),
+            'pageTitle' => 'New Supplier',
             'supplier'  => null,
         ]));
     }
@@ -48,27 +53,24 @@ class SupplierController extends BaseController
     {
         authorize('suppliers.create');
         $tenantId = Services::context()->requireTenantId();
-        $company = trim((string) $this->request->getPost('company_name'));
-        if ($company === '' || strlen($company) > 150) {
-            return redirect()->back()->withInput()->with('error', 'Company name is required (max 150 chars).');
+        $company  = trim((string) $this->request->getPost('company_name'));
+        $payload  = $this->payload();
+        if ($company === '') {
+            return redirect()->back()->withInput()->with('error', 'Company name is required.');
         }
-        [$firstName, $lastName] = $this->nameParts();
 
         $db = Database::connect();
         $db->transException(true)->transStart();
         try {
-            $personId = (new PersonModel())->forTenant($tenantId)->insert($this->personPayload($firstName, $lastName));
-            if (! is_int($personId) || $personId <= 0) {
-                throw new \RuntimeException('person');
-            }
-            $supplierId = (new SupplierModel())->forTenant($tenantId)->insert([
+            $personId = $this->createPerson($tenantId, $payload);
+            (new PartnerModel())->forTenant($tenantId)->insert([
                 'person_id'    => $personId,
+                'type'         => 'supplier',
+                'code'         => $payload['code'],
                 'company_name' => $company,
+                'is_walk_in'   => 0,
                 'is_active'    => 1,
             ]);
-            if (! is_int($supplierId) || $supplierId <= 0) {
-                throw new \RuntimeException('supplier');
-            }
             $db->transComplete();
         } catch (\Throwable $e) {
             $db->transRollback();
@@ -81,14 +83,13 @@ class SupplierController extends BaseController
     public function edit(int $id)
     {
         authorize('suppliers.update');
-        $tenantId = Services::context()->requireTenantId();
-        $supplier = $this->findRow($tenantId, $id);
-        if ($supplier === null) {
+        $row = $this->findRow(Services::context()->requireTenantId(), $id);
+        if ($row === null) {
             return redirect()->to(site_url('suppliers'))->with('error', lang('Suppliers.messages.not_found'));
         }
         return view('suppliers/form', array_merge($this->adminContextData(), [
-            'pageTitle' => lang('Suppliers.edit'),
-            'supplier'  => $supplier,
+            'pageTitle' => 'Edit Supplier',
+            'supplier'  => $row,
         ]));
     }
 
@@ -96,28 +97,20 @@ class SupplierController extends BaseController
     {
         authorize('suppliers.update');
         $tenantId = Services::context()->requireTenantId();
-        $supplier = $this->findRow($tenantId, $id);
-        if ($supplier === null) {
+        $row      = $this->findRow($tenantId, $id);
+        if ($row === null) {
             return redirect()->to(site_url('suppliers'))->with('error', lang('Suppliers.messages.not_found'));
         }
         $company = trim((string) $this->request->getPost('company_name'));
-        if ($company === '' || strlen($company) > 150) {
-            return redirect()->back()->withInput()->with('error', 'Company name is required (max 150 chars).');
-        }
-        [$firstName, $lastName] = $this->nameParts();
-
-        $db = Database::connect();
+        $payload = $this->payload();
+        $db      = Database::connect();
         $db->transException(true)->transStart();
-        try {
-            (new PersonModel())->forTenant($tenantId)->update((int) $supplier['person_id'], $this->personPayload($firstName, $lastName));
-            (new SupplierModel())->forTenant($tenantId)->update($id, [
-                'company_name' => $company,
-            ]);
-            $db->transComplete();
-        } catch (\Throwable $e) {
-            $db->transRollback();
-            return redirect()->back()->withInput()->with('error', 'Unable to update supplier.');
-        }
+        $this->updatePerson((int) $row['person_id'], $payload);
+        (new PartnerModel())->forTenant($tenantId)->update($id, [
+            'code'         => $payload['code'],
+            'company_name' => $company,
+        ]);
+        $db->transComplete();
 
         return redirect()->to(site_url('suppliers'))->with('success', lang('Suppliers.messages.updated'));
     }
@@ -126,16 +119,16 @@ class SupplierController extends BaseController
     {
         authorize('suppliers.delete');
         $tenantId = Services::context()->requireTenantId();
-        $supplier = $this->findRow($tenantId, $id);
-        if ($supplier === null) {
+        $row      = $this->findRow($tenantId, $id);
+        if ($row === null) {
             return redirect()->to(site_url('suppliers'))->with('error', lang('Suppliers.messages.not_found'));
         }
 
         $db = Database::connect();
         $db->transException(true)->transStart();
         try {
-            (new SupplierModel())->forTenant($tenantId)->delete($id);
-            (new PersonModel())->forTenant($tenantId)->delete((int) $supplier['person_id']);
+            (new PartnerModel())->forTenant($tenantId)->delete($id);
+            $db->table('people')->where('tenant_id', $tenantId)->where('id', (int) $row['person_id'])->delete();
             $db->transComplete();
         } catch (\Throwable $e) {
             $db->transRollback();
@@ -145,55 +138,69 @@ class SupplierController extends BaseController
         return redirect()->to(site_url('suppliers'))->with('success', lang('Suppliers.messages.deleted'));
     }
 
-    /**
-     * @return array{0:string,1:string}
-     */
-    private function nameParts(): array
+    /** @return array<string,mixed> */
+    private function payload(): array
     {
-        $first = trim((string) $this->request->getPost('first_name'));
-        $last  = trim((string) $this->request->getPost('last_name'));
-        $contact = trim((string) $this->request->getPost('contact_name'));
-        if ($first === '' && $contact !== '') {
-            $parts = preg_split('/\s+/', $contact, 2) ?: [];
-            $first = trim((string) ($parts[0] ?? ''));
-            $last  = trim((string) ($parts[1] ?? ''));
+        $fullName  = trim((string) $this->request->getPost('contact_name'));
+        $firstName = trim((string) $this->request->getPost('first_name'));
+        $lastName  = trim((string) $this->request->getPost('last_name'));
+        if ($firstName === '' && $fullName !== '') {
+            [$firstName, $lastName] = PersonModel::splitName($fullName);
         }
-        if (strlen($first) > 100 || strlen($last) > 100) {
-            return ['', ''];
-        }
-        return [$first, $last];
-    }
 
-    /**
-     * @return array<string,mixed>
-     */
-    private function personPayload(string $firstName, string $lastName): array
-    {
         return [
             'first_name' => $firstName,
             'last_name'  => $lastName,
-            'phone'      => trim((string) $this->request->getPost('phone')) ?: null,
-            'email'      => trim((string) $this->request->getPost('email')) ?: null,
-            'tax_id'     => trim((string) $this->request->getPost('tax_id')) ?: null,
-            'address'    => trim((string) $this->request->getPost('address')) ?: null,
+            'phone'      => trim((string) $this->request->getPost('phone')),
+            'email'      => trim((string) $this->request->getPost('email')),
+            'tax_id'     => trim((string) $this->request->getPost('tax_id')),
+            'address'    => trim((string) $this->request->getPost('address')),
+            'code'       => trim((string) $this->request->getPost('code')) ?: null,
         ];
     }
 
-    /**
-     * @return array<string,mixed>|null
-     */
+    private function createPerson(int $tenantId, array $payload): int
+    {
+        $id = (new PersonModel())->insert([
+            'tenant_id' => $tenantId,
+            'type'      => 'supplier',
+            'first_name'=> $payload['first_name'],
+            'last_name' => $payload['last_name'] !== '' ? $payload['last_name'] : null,
+            'phone'     => $payload['phone'] !== '' ? $payload['phone'] : null,
+            'email'     => $payload['email'] !== '' ? $payload['email'] : null,
+            'tax_id'    => $payload['tax_id'] !== '' ? $payload['tax_id'] : null,
+            'address'   => $payload['address'] !== '' ? $payload['address'] : null,
+            'notes'     => null,
+        ], true);
+
+        return (int) $id;
+    }
+
+    private function updatePerson(int $personId, array $payload): void
+    {
+        (new PersonModel())->update($personId, [
+            'first_name' => $payload['first_name'],
+            'last_name'  => $payload['last_name'] !== '' ? $payload['last_name'] : null,
+            'phone'      => $payload['phone'] !== '' ? $payload['phone'] : null,
+            'email'      => $payload['email'] !== '' ? $payload['email'] : null,
+            'tax_id'     => $payload['tax_id'] !== '' ? $payload['tax_id'] : null,
+            'address'    => $payload['address'] !== '' ? $payload['address'] : null,
+        ]);
+    }
+
     private function findRow(int $tenantId, int $id): ?array
     {
-        $row = Database::connect()->table('suppliers')
-            ->select('suppliers.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address')
-            ->join('people', 'people.id = suppliers.person_id', 'left')
-            ->where('suppliers.tenant_id', $tenantId)
-            ->where('suppliers.id', $id)
+        $row = Database::connect()->table('partners')
+            ->select('partners.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address')
+            ->join('people', 'people.id = partners.person_id', 'left')
+            ->where('partners.tenant_id', $tenantId)
+            ->where('partners.id', $id)
+            ->groupStart()
+                ->where('partners.type', 'supplier')
+                ->orWhere('partners.type', 'both')
+            ->groupEnd()
             ->get()->getRowArray();
-        if (! is_array($row)) {
-            return null;
-        }
-        $row['contact_name'] = PersonModel::displayName($row);
-        return $row;
+
+        return is_array($row) ? $row : null;
     }
 }
