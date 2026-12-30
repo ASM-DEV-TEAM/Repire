@@ -10,6 +10,10 @@ $passwordError = (string) ($errors['password'] ?? '');
 $validated = $errors !== [];
 ?>
 <p class="login-box-msg text-body-secondary">Create your shop account in a minute</p>
+<div class="alert alert-light border small py-2 mb-3">
+    <i class="bi bi-stars text-primary me-1" aria-hidden="true"></i>
+    Start with a <strong>14-day free trial</strong> (Starter features). No credit card required.
+</div>
 
 <form action="<?= esc(site_url('register'), 'attr') ?>" method="post" class="needs-validation<?= $validated ? ' was-validated' : '' ?>" novalidate>
     <?= csrf_field() ?>

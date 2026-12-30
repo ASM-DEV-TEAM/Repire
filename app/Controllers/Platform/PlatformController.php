@@ -61,21 +61,24 @@ class PlatformController extends BaseController
         if (!$tenant) {
             return redirect()->back()->with('error', 'Tenant not found.');
         }
-        $planCode = (string) $this->request->getPost('plan_code');
+        $planCode = strtolower(trim((string) $this->request->getPost('plan_code')));
         $branchLimit = (int) $this->request->getPost('branch_limit');
         $staffLimit = (int) $this->request->getPost('staff_limit');
-        $expires = (string) $this->request->getPost('expires_at');
+        $expires = trim((string) $this->request->getPost('expires_at'));
         $modules = (array) $this->request->getPost('modules');
+
+        $catalog = $planCode !== '' ? Services::subscription()->findPlanByCode($planCode) : null;
+        $days = is_array($catalog) ? max(1, (int) ($catalog['billing_period_days'] ?? 30)) : 30;
 
         (new \App\Models\TenantSubscriptionModel())->forTenant($id)->insert([
             'tenant_id' => $id,
             'plan_code' => $planCode !== '' ? $planCode : 'basic',
             'status' => 'active',
             'starts_at' => date('Y-m-d H:i:s'),
-            'expires_at' => $expires !== '' ? $expires : date('Y-m-d H:i:s', strtotime('+30 days')),
-            'branch_limit' => $branchLimit > 0 ? $branchLimit : 1,
-            'staff_limit' => $staffLimit > 0 ? $staffLimit : 5,
-            'enabled_modules' => $modules ?: ['inventory', 'accounting', 'repair', 'pos'],
+            'expires_at' => $expires !== '' ? $expires : date('Y-m-d H:i:s', strtotime('+' . $days . ' days')),
+            'branch_limit' => $branchLimit > 0 ? $branchLimit : (int) ($catalog['branch_limit'] ?? 1),
+            'staff_limit' => $staffLimit > 0 ? $staffLimit : (int) ($catalog['staff_limit'] ?? 5),
+            'enabled_modules' => $modules !== [] ? $modules : (is_array($catalog['enabled_modules'] ?? null) ? $catalog['enabled_modules'] : ['inventory', 'accounting', 'repair', 'pos']),
         ]);
 
         return redirect()->back()->with('success', 'Plan updated.');

@@ -70,12 +70,28 @@ abstract class BaseController extends Controller
         $context = Services::context();
         $auth    = Services::auth();
 
+        $subscriptionBanner = null;
+        if (! $context->isPlatformScope() && $context->tenantId() !== null) {
+            try {
+                $subSvc = Services::subscription();
+                $subscriptionBanner = [
+                    'expired' => $subSvc->isExpired(),
+                    'readOnly' => $subSvc->isReadOnly(),
+                    'isTrial' => $subSvc->isTrial(),
+                    'daysRemaining' => $subSvc->daysRemaining(),
+                ];
+            } catch (\Throwable) {
+                $subscriptionBanner = null;
+            }
+        }
+
         return [
             'currentUser'       => $context->user(),
             'tenantName'        => $auth->tenantName(),
             'permittedBranches' => $auth->permittedBranchRows(),
             'activeBranch'      => $auth->activeBranchRow(),
             'isPlatformScope'   => $context->isPlatformScope(),
+            'subscriptionBanner' => $subscriptionBanner,
         ];
     }
 }
