@@ -1,8 +1,8 @@
 <?= $this->extend('layouts/adminlte') ?>
 <?= $this->section('content') ?>
 <?php
-$tenantRow = is_array($tenant ?? null) ? $tenant : [];
-$settings  = is_array($tenantRow['settings_json'] ?? null) ? $tenantRow['settings_json'] : [];
+$tenantRow     = is_array($tenant ?? null) ? $tenant : [];
+$receiptFooter = (string) ($receiptFooter ?? '');
 ?>
 <form method="post" action="<?= esc(site_url('settings'), 'attr') ?>">
     <?= csrf_field() ?>
@@ -31,6 +31,17 @@ $settings  = is_array($tenantRow['settings_json'] ?? null) ? $tenantRow['setting
                     aria-selected="false"
                 >
                     <i class="bi bi-receipt me-2" aria-hidden="true"></i>Receipt &amp; Tax
+                </a>
+                <a
+                    href="#settings-accounting"
+                    class="list-group-item list-group-item-action"
+                    id="settings-accounting-tab"
+                    data-bs-toggle="pill"
+                    role="tab"
+                    aria-controls="settings-accounting"
+                    aria-selected="false"
+                >
+                    <i class="bi bi-cash-coin me-2" aria-hidden="true"></i>Accounting
                 </a>
             </div>
         </div>
@@ -109,8 +120,41 @@ $settings  = is_array($tenantRow['settings_json'] ?? null) ? $tenantRow['setting
                                         name="receipt_footer"
                                         rows="4"
                                         placeholder="Thank you for your business"
-                                    ><?= esc((string) old('receipt_footer', (string) ($settings['receipt_footer'] ?? ''))) ?></textarea>
+                                    ><?= esc((string) old('receipt_footer', $receiptFooter)) ?></textarea>
                                 </div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg me-1" aria-hidden="true"></i>Save changes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="tab-pane fade" id="settings-accounting" role="tabpanel" aria-labelledby="settings-accounting-tab" tabindex="0">
+                    <div class="card card-primary card-outline">
+                        <div class="card-header">
+                            <h3 class="card-title">Accounting</h3>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-body-secondary">Choose which accounting controls this shop needs. You can turn them on later.</p>
+                            <div class="form-check form-switch">
+                                <input type="hidden" name="cash_shift_enabled" value="0">
+                                <input
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    role="switch"
+                                    id="settings-cash-shift-enabled"
+                                    name="cash_shift_enabled"
+                                    value="1"
+                                    <?= ! empty($cashShiftEnabled) ? 'checked' : '' ?>
+                                >
+                                <label class="form-check-label fw-semibold" for="settings-cash-shift-enabled">Enable cash shift open/close</label>
+                            </div>
+                            <div class="form-text mt-2">
+                                Off (default): no shift required, suitable for small shops. Cash/expense/payment records are still saved in the ledger.
+                                On: cash drawer movements should be handled with an open shift for tighter cash control.
                             </div>
                         </div>
                         <div class="card-footer">

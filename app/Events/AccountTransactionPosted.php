@@ -1,6 +1,9 @@
 <?php
+
 declare(strict_types=1);
+
 namespace App\Events;
+
 final readonly class AccountTransactionPosted
 {
     public const NAME = 'account.transaction.posted';
@@ -15,5 +18,10 @@ final readonly class AccountTransactionPosted
         public ?string $refType,
         public ?int $refId,
         public ?string $description,
-    ) {}
+        public ?int $shiftId = null,
+        public ?string $transType = null,
+        public ?string $paymentMethod = null,
+        public ?int $actorUserId = null,
+    ) {
+    }
 }

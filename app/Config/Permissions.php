@@ -46,16 +46,5 @@ return [
     'suppliers.update',
     'suppliers.delete',
 
-    // Accounting (core hub)
-    'accounting.account.view',
-    'accounting.account.manage',
-    'accounting.shift.open',
-    'accounting.shift.close',
-    'accounting.shift.audit',
-    'accounting.payment.collect',
-    'accounting.payment.refund',
-    'accounting.expense.create',
-    'accounting.expense.approve',
-    'accounting.ledger.view',
-    'accounting.report.profit',
 ];
+
