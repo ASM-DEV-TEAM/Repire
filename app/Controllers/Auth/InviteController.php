@@ -55,8 +55,7 @@ class InviteController extends BaseController
                 ->with('error', $e->getMessage());
         }
 
-        session()->regenerate(true);
-        Services::auth()->loginUser($result['user']);
+        Services::auth()->completeLogin($result['user']);
 
         return redirect()->to(site_url('dashboard'))
             ->with('success', 'Welcome to ' . ($pending['tenant']['name'] ?? 'your organization') . '.');

@@ -60,8 +60,6 @@ $titleText = isset($pageTitle) && $pageTitle !== '' ? $pageTitle . ' â€” Re
     <?= $this->include('partials/admin/footer') ?>
 </div>
 
-<div class="toast-container position-fixed bottom-0 end-0 p-3" id="repire-toast-container"></div>
-
 <script src="<?= esc(base_url('assets/adminlte/js/bootstrap.bundle.min.js'), 'attr') ?>"></script>
 <script src="<?= esc(base_url('assets/adminlte/js/adminlte.min.js'), 'attr') ?>"></script>
 <script src="<?= esc(base_url('assets/adminlte/plugins/tabulator/tabulator.min.js'), 'attr') ?>"></script>

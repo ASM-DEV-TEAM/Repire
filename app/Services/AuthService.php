@@ -125,6 +125,17 @@ final class AuthService
         $this->hydrateContext($user, $branchId);
     }
 
+    /**
+     * Complete a successful login: rotate session, hydrate context, and mark device.
+     */
+    public function completeLogin(array $user, ?int $branchId = null): void
+    {
+        session()->regenerate(true);
+        $this->loginUser($user, $branchId);
+        helper('auth');
+        mark_known_device();
+    }
+
     public function hydrateContext(array $user, ?int $requestedBranchId = null): void
     {
         $context  = Services::context();
@@ -178,6 +189,9 @@ final class AuthService
         $config = config(Auth::class);
         session()->remove([$config->sessionUserKey, $config->sessionBranchKey]);
         Services::context()->clear();
+        session()->regenerate(true);
+        helper('auth');
+        clear_known_device();
     }
 
     public function switchBranch(int $branchId): bool

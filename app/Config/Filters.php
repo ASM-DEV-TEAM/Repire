@@ -6,8 +6,10 @@ namespace Config;
 
 use App\Filters\AuthFilter;
 use App\Filters\BranchContextFilter;
+use App\Filters\LocaleFilter;
 use App\Filters\PermissionFilter;
 use App\Filters\PlatformFilter;
+use App\Filters\PublicPageCacheFilter;
 use App\Filters\TenantContextFilter;
 use CodeIgniter\Config\Filters as BaseFilters;
 use CodeIgniter\Filters\Cors;
@@ -44,6 +46,8 @@ class Filters extends BaseFilters
         'can'           => PermissionFilter::class,
         'subscription'  => \App\Filters\SubscriptionFilter::class,
         'modulegate'    => \App\Filters\ModuleGateFilter::class,
+        'publicpagecache' => PublicPageCacheFilter::class,
+        'locale'        => LocaleFilter::class,
     ];
 
     /**
@@ -73,6 +77,7 @@ class Filters extends BaseFilters
      */
     public array $globals = [
         'before' => [
+            'locale',
             'invalidchars',
             'csrf',
             'auth',
@@ -83,6 +88,7 @@ class Filters extends BaseFilters
             'modulegate',
         ],
         'after' => [
+            'publicpagecache',
             'secureheaders',
         ],
     ];

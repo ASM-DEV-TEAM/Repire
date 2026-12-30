@@ -1,0 +1,307 @@
+/* Home landing page styles (loaded only by home). */
+:root {
+    --home-navy-950: #050b1a;
+    --home-navy-900: #08122a;
+    --home-navy-800: #0d1b3d;
+    --home-navy-700: #132a57;
+    --home-blue: #4ea1ff;
+    --home-cyan: #7dd3fc;
+    --home-violet: #8b7cf6;
+    --home-star: rgba(255, 255, 255, 0.9);
+    --home-card: rgba(13, 27, 61, 0.62);
+    --home-card-border: rgba(126, 167, 255, 0.18);
+}
+
+.repire-landing-page {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--home-navy-950);
+    color: #e8eefc;
+    overflow-x: hidden;
+}
+
+/* Navbar */
+.repire-landing-nav {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    background: transparent;
+    transition: background-color 0.25s ease, box-shadow 0.25s ease, padding 0.25s ease;
+}
+.repire-landing-nav .navbar-brand,
+.repire-landing-nav .nav-link {
+    color: rgba(255, 255, 255, 0.9);
+}
+.repire-landing-nav .nav-link:hover,
+.repire-landing-nav .nav-link:focus {
+    color: #ffffff;
+}
+.repire-landing-nav .nav-link {
+    font-weight: 500;
+}
+.repire-landing-nav.nav-scrolled {
+    background: rgba(5, 11, 26, 0.88);
+    backdrop-filter: saturate(140%) blur(14px);
+    -webkit-backdrop-filter: saturate(140%) blur(14px);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.28);
+    padding-top: 0.65rem;
+    padding-bottom: 0.65rem;
+}
+.repire-landing-nav .navbar-toggler {
+    box-shadow: none;
+}
+.repire-landing-nav .navbar-toggler:focus {
+    box-shadow: 0 0 0 0.15rem rgba(78, 161, 255, 0.35);
+}
+@media (max-width: 991.98px) {
+    .repire-landing-nav .navbar-collapse {
+        margin-top: 0.75rem;
+        padding: 1rem;
+        border-radius: 0.9rem;
+        background: rgba(8, 18, 42, 0.96);
+        border: 1px solid rgba(126, 167, 255, 0.12);
+    }
+}
+
+/* Hero */
+.landing-hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    background:
+        radial-gradient(ellipse 80% 60% at 70% 30%, rgba(78, 161, 255, 0.20), transparent 60%),
+        radial-gradient(ellipse 50% 50% at 20% 70%, rgba(139, 124, 246, 0.18), transparent 60%),
+        radial-gradient(ellipse 40% 30% at 80% 75%, rgba(125, 211, 252, 0.12), transparent 60%),
+        linear-gradient(180deg, #0a1633 0%, #08122a 45%, #060d1f 100%);
+    overflow: hidden;
+}
+.landing-stars {
+    position: absolute;
+    inset: 0;
+    background-image:
+        radial-gradient(1px 1px at 25px 35px, var(--home-star), transparent),
+        radial-gradient(1px 1px at 80px 120px, rgba(255,255,255,0.8), transparent),
+        radial-gradient(1.5px 1.5px at 160px 60px, rgba(255,255,255,0.95), transparent),
+        radial-gradient(1px 1px at 220px 160px, rgba(255,255,255,0.7), transparent),
+        radial-gradient(1px 1px at 320px 40px, rgba(255,255,255,0.75), transparent),
+        radial-gradient(1.5px 1.5px at 420px 140px, rgba(255,255,255,0.9), transparent),
+        radial-gradient(1px 1px at 520px 90px, rgba(255,255,255,0.65), transparent),
+        radial-gradient(1px 1px at 620px 180px, rgba(255,255,255,0.8), transparent),
+        radial-gradient(1.5px 1.5px at 720px 50px, rgba(255,255,255,0.85), transparent),
+        radial-gradient(1px 1px at 860px 130px, rgba(255,255,255,0.7), transparent),
+        radial-gradient(1px 1px at 960px 70px, rgba(255,255,255,0.8), transparent),
+        radial-gradient(1px 1px at 1100px 150px, rgba(255,255,255,0.75), transparent);
+    background-size: 1200px 220px;
+    opacity: 0.75;
+}
+.landing-stars::before,
+.landing-stars::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        radial-gradient(1px 1px at 60px 90px, rgba(255,255,255,0.7), transparent),
+        radial-gradient(1.5px 1.5px at 200px 30px, rgba(255,255,255,0.9), transparent),
+        radial-gradient(1px 1px at 340px 170px, rgba(255,255,255,0.6), transparent),
+        radial-gradient(1px 1px at 480px 60px, rgba(255,255,255,0.8), transparent),
+        radial-gradient(1px 1px at 640px 120px, rgba(255,255,255,0.65), transparent),
+        radial-gradient(1.5px 1.5px at 780px 20px, rgba(255,255,255,0.85), transparent),
+        radial-gradient(1px 1px at 920px 160px, rgba(255,255,255,0.7), transparent),
+        radial-gradient(1px 1px at 1060px 80px, rgba(255,255,255,0.75), transparent);
+    background-size: 1120px 260px;
+}
+.landing-stars::before {
+    top: 30%;
+    opacity: 0.6;
+    transform: translateX(-60px);
+}
+.landing-stars::after {
+    top: 60%;
+    opacity: 0.45;
+    transform: translateX(40px);
+}
+.landing-glow {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(10px);
+    pointer-events: none;
+}
+.landing-glow-a {
+    width: 420px;
+    height: 420px;
+    right: 8%;
+    top: 18%;
+    background: radial-gradient(circle at 30% 30%, rgba(125, 211, 252, 0.25), rgba(78, 161, 255, 0.08) 45%, transparent 70%);
+}
+.landing-glow-b {
+    width: 320px;
+    height: 320px;
+    left: 5%;
+    bottom: 15%;
+    background: radial-gradient(circle at 30% 30%, rgba(139, 124, 246, 0.25), rgba(139, 124, 246, 0.05) 45%, transparent 70%);
+}
+.landing-hero-fade {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 140px;
+    background: linear-gradient(to bottom, rgba(6, 13, 31, 0), #08122a);
+}
+.landing-eyebrow {
+    background: rgba(78, 161, 255, 0.14);
+    color: #9fd3ff;
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+.landing-title {
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+}
+.landing-subtitle {
+    max-width: 640px;
+}
+.landing-cta-primary {
+    box-shadow: 0 10px 28px rgba(13, 110, 253, 0.35);
+}
+
+/* Hero panel */
+.landing-hero-panel {
+    background: linear-gradient(180deg, rgba(18, 36, 74, 0.72), rgba(10, 22, 48, 0.72));
+    border: 1px solid rgba(126, 167, 255, 0.18) !important;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+.landing-mini-icon {
+    width: 2rem;
+    height: 2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.6rem;
+    background: rgba(78, 161, 255, 0.14);
+    color: #8ecbff;
+    flex: 0 0 auto;
+}
+
+/* Sections */
+.landing-section {
+    position: relative;
+    padding: 5.5rem 0;
+}
+.landing-section-dark {
+    background:
+        radial-gradient(ellipse 50% 40% at 50% 0%, rgba(78, 161, 255, 0.10), transparent 70%),
+        linear-gradient(180deg, #08122a 0%, #0a1530 100%);
+}
+.landing-section-deeper {
+    background:
+        radial-gradient(ellipse 60% 40% at 50% 10%, rgba(139, 124, 246, 0.12), transparent 70%),
+        linear-gradient(180deg, #0a1530 0%, #050b1a 100%);
+}
+.landing-section-eyebrow {
+    display: inline-block;
+    color: #8ecbff;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.78rem;
+}
+.landing-section-subtitle {
+    max-width: 680px;
+}
+
+/* Feature cards */
+.landing-feature-card {
+    background: var(--home-card);
+    border: 1px solid var(--home-card-border) !important;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.landing-feature-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(125, 211, 252, 0.35) !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.25);
+}
+.landing-feature-icon {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.85rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.35rem;
+    color: #9fd3ff;
+    background: linear-gradient(135deg, rgba(78, 161, 255, 0.22), rgba(139, 124, 246, 0.18));
+    border: 1px solid rgba(126, 167, 255, 0.16);
+}
+
+/* Pricing */
+.landing-price-card {
+    background: linear-gradient(180deg, rgba(16, 32, 66, 0.78), rgba(10, 20, 44, 0.84));
+    border: 1px solid rgba(126, 167, 255, 0.16) !important;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    position: relative;
+}
+.landing-price-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+}
+.landing-price-card.is-popular {
+    border-color: rgba(78, 161, 255, 0.55) !important;
+    box-shadow: 0 18px 50px rgba(13, 110, 253, 0.20);
+}
+.landing-popular-badge {
+    position: absolute;
+    top: -0.7rem;
+    left: 50%;
+    transform: translateX(-50%);
+}
+.landing-popular-badge .badge {
+    background: linear-gradient(135deg, #3d8bfd, #7c6cf4);
+    color: #fff;
+    padding: 0.5rem 1rem;
+    font-weight: 600;
+}
+.landing-price {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.01em;
+}
+.text-white-75 {
+    color: rgba(255, 255, 255, 0.78);
+}
+.landing-empty {
+    max-width: 560px;
+    background: var(--home-card);
+    border: 1px solid var(--home-card-border) !important;
+}
+
+/* Footer */
+.repire-landing-footer {
+    background: #040916;
+    border-top: 1px solid rgba(126, 167, 255, 0.10);
+}
+
+/* Utilities */
+.nav-lang-switch .btn {
+    min-width: 2.8rem;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+#about, #plans, #top {
+    scroll-margin-top: 5.5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .landing-feature-card,
+    .landing-price-card,
+    .repire-landing-nav {
+        transition: none;
+    }
+}

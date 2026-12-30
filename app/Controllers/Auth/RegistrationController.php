@@ -18,7 +18,7 @@ class RegistrationController extends BaseController
 
         return view('auth/register', [
             'pageTitle' => 'Create Organization',
-            'cardSize'  => 'lg',
+            'cardSize'  => 'md',
         ]);
     }
 
@@ -82,8 +82,7 @@ class RegistrationController extends BaseController
                 ->with('success', 'Registration submitted. Your organization is pending admin approval before you can sign in.');
         }
 
-        session()->regenerate(true);
-        Services::auth()->loginUser($result['user']);
+        Services::auth()->completeLogin($result['user']);
 
         return redirect()->to(site_url('dashboard'))
             ->with('success', 'Your organization has been created. Welcome to Repire.');

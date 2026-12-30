@@ -8,6 +8,7 @@ use CodeIgniter\Router\RouteCollection;
 
 // Public / Guest (no auth required)
 $routes->get('/', 'Guest\Home::index');
+$routes->get('lang/(:segment)', 'Guest\LocaleController::switch/$1');
 
 // Authentication & onboarding (no auth required)
 $routes->group('', ['namespace' => 'App\Controllers\Auth'], static function (RouteCollection $routes): void {

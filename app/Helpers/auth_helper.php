@@ -144,3 +144,29 @@ if (! function_exists('permitted_branch_ids')) { function permitted_branch_ids()
 if (! function_exists('has_branch')) { function has_branch(): bool { return \Config\Services::context()->hasBranch(); } }
 if (! function_exists('has_tenant')) { function has_tenant(): bool { return \Config\Services::context()->hasTenant(); } }
 if (! function_exists('current_user_email')) { function current_user_email(): ?string { $email = auth_value(auth_user(), 'email'); if (! is_string($email) || trim($email) === '') return null; return strtolower(trim($email)); } }
+
+if (! function_exists('mark_known_device')) {
+    function mark_known_device(): void
+    {
+        setcookie('repire_last_auth', '1', [
+            'expires'  => time() + 31536000,
+            'path'     => '/',
+            'secure'   => service('request')->isSecure(),
+            'httponly' => false,
+            'samesite' => 'Lax',
+        ]);
+    }
+}
+
+if (! function_exists('clear_known_device')) {
+    function clear_known_device(): void
+    {
+        setcookie('repire_last_auth', '', [
+            'expires'  => time() - 3600,
+            'path'     => '/',
+            'secure'   => service('request')->isSecure(),
+            'httponly' => false,
+            'samesite' => 'Lax',
+        ]);
+    }
+}

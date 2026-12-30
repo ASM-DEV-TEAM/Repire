@@ -1,10 +1,11 @@
 <?= $this->extend('layouts/admin') ?>
 <?= $this->section('content') ?>
 <?php
-$entity   = (string) ($entity ?? 'customer');
-$entities = $entity . 's';
-$Lang     = ucfirst($entities);
-$rows     = is_array(${$entities} ?? null) ? ${$entities} : [];
+$entity    = (string) ($entity ?? 'customer');
+$entities  = $entity . 's';
+$Lang      = ucfirst($entities);
+$rows      = is_array($rows ?? null) ? $rows : [];
+$q         = trim((string) ($q ?? ''));
 $canCreate = function_exists('can') && can($entities . '.create');
 $canUpdate = function_exists('can') && can($entities . '.update');
 $canDelete = function_exists('can') && can($entities . '.delete');
@@ -70,7 +71,6 @@ if ($entity === 'supplier') {
         },
     ]);
 } else {
-    $q = (string) ($q ?? '');
     $crud = array_merge($common, [
         'icon' => 'bi-people',
         'search' => ['enabled' => true, 'name' => 'q', 'value' => $q, 'action' => site_url('customers'), 'placeholder' => lang('Customers.searchPlaceholder')],

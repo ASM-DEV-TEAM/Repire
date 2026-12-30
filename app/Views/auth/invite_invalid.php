@@ -1,4 +1,4 @@
-<?= $this->extend('layouts/public') ?>
+<?= $this->extend('layouts/auth') ?>
 
 <?= $this->section('content') ?>
 <div class="text-center py-2">

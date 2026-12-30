@@ -13,6 +13,8 @@ class AuthController extends BaseController
     public function login()
     {
         if (auth_user() !== null) {
+            mark_known_device();
+
             $intended = session()->get('intended_url');
             if (is_string($intended) && $intended !== '') {
                 session()->remove('intended_url');
@@ -54,8 +56,7 @@ class AuthController extends BaseController
                 ->with('error', (string) $result['message']);
         }
 
-        session()->regenerate(true);
-        Services::auth()->loginUser($result['user']);
+        Services::auth()->completeLogin($result['user']);
 
         $welcomeName = (string) (is_array($result['user']) ? ($result['user']['full_name'] ?? $result['user']['email'] ?? '') : '');
 
@@ -74,7 +75,6 @@ class AuthController extends BaseController
     public function logout(): RedirectResponse
     {
         Services::auth()->logout();
-        session()->regenerate(true);
 
         return redirect()->to(site_url('login'))
             ->with('success', 'You have been signed out.');

@@ -1,45 +1,60 @@
-<?= $this->extend('layouts/public') ?>
+<?= $this->extend('layouts/auth') ?>
 
 <?= $this->section('content') ?>
+<?php
+$errors = session()->getFlashdata('errors');
+$errors = is_array($errors) ? $errors : [];
+$emailError = (string) ($errors['email'] ?? '');
+$passwordError = (string) ($errors['password'] ?? '');
+$validated = $errors !== [];
+?>
 <p class="login-box-msg text-body-secondary">Sign in to start your session</p>
 
-<form action="<?= esc(site_url('login'), 'attr') ?>" method="post" novalidate>
+<form action="<?= esc(site_url('login'), 'attr') ?>" method="post" class="needs-validation<?= $validated ? ' was-validated' : '' ?>" novalidate>
     <?= csrf_field() ?>
 
     <div class="mb-3">
         <label class="form-label" for="login-email">Email</label>
-        <div class="input-group">
+        <div class="input-group has-validation">
             <input
                 id="login-email"
                 type="email"
                 name="email"
                 value="<?= esc((string) old('email'), 'attr') ?>"
-                class="form-control"
+                class="form-control<?= $emailError !== '' ? ' is-invalid' : '' ?>"
                 placeholder="name@example.com"
                 autocomplete="email"
+                aria-describedby="login-email-feedback"
                 required
             >
             <span class="input-group-text">
                 <i class="bi bi-envelope" aria-hidden="true"></i>
             </span>
+            <div id="login-email-feedback" class="invalid-feedback">
+                <?= esc($emailError !== '' ? $emailError : 'Please enter a valid email address.') ?>
+            </div>
         </div>
     </div>
 
     <div class="mb-3">
         <label class="form-label" for="login-password">Password</label>
-        <div class="input-group">
+        <div class="input-group has-validation">
             <input
                 id="login-password"
                 type="password"
                 name="password"
-                class="form-control"
+                class="form-control<?= $passwordError !== '' ? ' is-invalid' : '' ?>"
                 placeholder="Password"
                 autocomplete="current-password"
+                aria-describedby="login-password-feedback"
                 required
             >
             <span class="input-group-text">
                 <i class="bi bi-lock-fill" aria-hidden="true"></i>
             </span>
+            <div id="login-password-feedback" class="invalid-feedback">
+                <?= esc($passwordError !== '' ? $passwordError : 'Please enter your password.') ?>
+            </div>
         </div>
     </div>
 

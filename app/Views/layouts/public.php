@@ -3,57 +3,96 @@
 declare(strict_types=1);
 
 /**
- * Public/Auth Layout (`app/Views/layouts/public.php`)
- * Native AdminLTE 4 login/register card baseline (v4.10.5), adapted for Repire.
- * Used for Login, Tenant Self-Registration, Staff Invite Acceptance, and Public Repair Tracking.
+ * Public Layout (`app/Views/layouts/public.php`)
+ * Native Bootstrap 5 / AdminLTE 4 asset baseline for public pages.
+ * Public-only: no auth/session-form/CSRF coupling.
  *
  * @var string|null $pageTitle
- * @var string|null $cardSize  'sm' | 'md' | 'lg'
  * @var string|null $brandName
+ * @var string|null $currentLocale
+ * @var list<string>|null $supportedLocales
  */
-$security  = config('Security');
-$titleText = isset($pageTitle) && $pageTitle !== '' ? $pageTitle . ' — Repire' : 'Repire';
-$size      = in_array($cardSize ?? 'sm', ['sm', 'md', 'lg'], true) ? ($cardSize ?? 'sm') : 'sm';
-$brand     = $brandName ?? 'Repire';
+helper('app');
+
+$titleText      = isset($pageTitle) && $pageTitle !== '' ? $pageTitle . ' — Repire' : 'Repire';
+$brand          = $brandName ?? 'Repire';
+$version        = app_version();
+$currentLocale  = $currentLocale ?? service('request')->getLocale();
+$supported      = $supportedLocales ?? config('App')->supportedLocales;
+$localeLabels   = ['en' => 'EN', 'th' => 'TH'];
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= esc($currentLocale, 'attr') ?>">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-header" content="<?= esc($security->headerName, 'attr') ?>">
-    <meta name="csrf-token" content="<?= esc(csrf_hash(), 'attr') ?>">
     <title><?= esc($titleText) ?></title>
+    <meta name="description" content="<?= esc(lang('Home.hero.subtitle'), 'attr') ?>">
 
-    <link rel="stylesheet" href="<?= esc(base_url('assets/adminlte/icons/bootstrap-icons.min.css'), 'attr') ?>">
-    <link rel="stylesheet" href="<?= esc(base_url('assets/adminlte/css/adminlte.min.css'), 'attr') ?>">
-    <link rel="stylesheet" href="<?= esc(base_url('assets/css/theme.css'), 'attr') ?>">
-    <link rel="stylesheet" href="<?= esc(base_url('assets/css/repire.css'), 'attr') ?>">
+    <link rel="stylesheet" href="<?= esc(base_url('assets/adminlte/icons/bootstrap-icons.min.css'), 'attr') ?>?v=<?= esc($version, 'attr') ?>">
+    <link rel="stylesheet" href="<?= esc(base_url('assets/adminlte/css/adminlte.min.css'), 'attr') ?>?v=<?= esc($version, 'attr') ?>">
+    <link rel="stylesheet" href="<?= esc(base_url('assets/css/theme.css'), 'attr') ?>?v=<?= esc($version, 'attr') ?>">
+    <link rel="stylesheet" href="<?= esc(base_url('assets/css/repire.css'), 'attr') ?>?v=<?= esc($version, 'attr') ?>">
     <?= $this->renderSection('styles') ?>
+    <?= $this->renderSection('head_scripts') ?>
 </head>
-<body class="login-page bg-body-secondary repire-public-page">
-<div class="login-box repire-public-box repire-public-box--<?= esc($size, 'attr') ?>">
-    <div class="card card-outline card-primary shadow-sm">
-        <div class="card-header text-center py-3">
-            <a href="<?= esc(site_url('/'), 'attr') ?>" class="link-dark text-decoration-none d-inline-flex align-items-center gap-2 justify-content-center">
-                <span class="brand-badge-icon shadow-sm">
-                    <i class="bi bi-tools" aria-hidden="true"></i>
-                </span>
-                <span class="fs-3 fw-bold"><?= esc($brand) ?></span>
-            </a>
-        </div>
-        <div class="card-body login-card-body p-4">
-            <?= $this->include('partials/ui/flash') ?>
-            <?= $this->renderSection('content') ?>
+<body class="repire-public-page repire-landing-page" data-dashboard-url="<?= esc(site_url('dashboard'), 'attr') ?>">
+<nav class="navbar navbar-expand-lg navbar-dark repire-landing-nav fixed-top" id="landingNav">
+    <div class="container">
+        <a class="navbar-brand d-inline-flex align-items-center gap-2" href="<?= esc(site_url('/'), 'attr') ?>">
+            <span class="brand-badge-icon shadow-sm">
+                <i class="bi bi-tools" aria-hidden="true"></i>
+            </span>
+            <span class="fw-bold"><?= esc($brand) ?></span>
+        </a>
+        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#landingNavMenu" aria-controls="landingNavMenu" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="landingNavMenu">
+            <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                <li class="nav-item">
+                    <a class="nav-link" href="<?= esc(site_url('/#plans'), 'attr') ?>"><?= esc(lang('Home.nav.plan')) ?></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="<?= esc(site_url('/#about'), 'attr') ?>"><?= esc(lang('Home.nav.about')) ?></a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="<?= esc(site_url('login'), 'attr') ?>"><?= esc(lang('Home.nav.signin')) ?></a>
+                </li>
+                <li class="nav-item ms-lg-2">
+                    <div class="nav-lang-switch d-inline-flex align-items-center gap-1" aria-label="<?= esc(lang('Home.nav.language'), 'attr') ?>">
+                        <?php foreach ($supported as $locale): ?>
+                            <?php $label = $localeLabels[$locale] ?? strtoupper($locale); ?>
+                            <?php $isActive = $locale === $currentLocale; ?>
+                            <a class="btn btn-sm <?= $isActive ? 'btn-light text-primary fw-semibold' : 'btn-outline-light' ?>"
+                               href="<?= esc(site_url('lang/' . $locale), 'attr') ?>"
+                               <?= $isActive ? 'aria-current="true"' : '' ?>>
+                                <?= esc($label) ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </div>
+                </li>
+            </ul>
         </div>
     </div>
-    <p class="text-center text-body-secondary small mt-3 mb-0">
-        Powered by <strong>Repire</strong> &mdash; Repair Shop &amp; POS Management
-    </p>
-</div>
+</nav>
 
-<script src="<?= esc(base_url('assets/adminlte/js/bootstrap.bundle.min.js'), 'attr') ?>"></script>
-<script src="<?= esc(base_url('assets/js/repire.js'), 'attr') ?>"></script>
+<?= $this->renderSection('content') ?>
+
+<footer class="repire-landing-footer py-4">
+    <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2 text-center text-md-start">
+        <div>
+            <span class="fw-semibold text-white"><?= esc($brand) ?></span>
+            <span class="text-white-50 ms-2"><?= esc(lang('Home.footer.tagline')) ?></span>
+        </div>
+        <div class="text-white-50 small">
+            &copy; <?= esc(date('Y')) ?> <?= esc($brand) ?>. <?= esc(lang('Home.footer.rights')) ?>
+        </div>
+    </div>
+</footer>
+
+<script src="<?= esc(base_url('assets/adminlte/js/bootstrap.bundle.min.js'), 'attr') ?>?v=<?= esc($version, 'attr') ?>"></script>
+<script src="<?= esc(base_url('assets/js/repire.js'), 'attr') ?>?v=<?= esc($version, 'attr') ?>"></script>
 <?= $this->renderSection('scripts') ?>
 </body>
 </html>

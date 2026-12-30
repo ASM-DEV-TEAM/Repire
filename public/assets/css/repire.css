@@ -51,6 +51,10 @@
     max-width: 760px;
 }
 
+.auth-flash-slot {
+    min-height: 1.5rem;
+}
+
 .repire-user-menu {
     min-width: 230px;
 }

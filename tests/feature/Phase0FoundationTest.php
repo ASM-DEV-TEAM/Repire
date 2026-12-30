@@ -187,17 +187,32 @@ final class Phase0FoundationTest extends CIUnitTestCase
 
     public function testPublicAndPrintLayoutsRenderProperly(): void
     {
+        helper('app');
+
         $publicHtml = view('layouts/public', [
+            'pageTitle' => 'Home',
+            'brandName' => 'Repire Demo Shop',
+        ], ['saveData' => false]) ?: '';
+
+        $this->assertStringContainsString('repire-public-page', $publicHtml);
+        $this->assertStringContainsString('Repire Demo Shop', $publicHtml);
+        $this->assertStringContainsString('Home — Repire', $publicHtml);
+        $this->assertStringNotContainsString('csrf-token', $publicHtml);
+        $this->assertStringContainsString('theme.css?v=', $publicHtml);
+        $this->assertStringContainsString('repire.js?v=', $publicHtml);
+
+        $authHtml = view('layouts/auth', [
             'pageTitle' => 'Staff Invite',
             'cardSize'  => 'md',
             'brandName' => 'Repire Demo Shop',
         ], ['saveData' => false]) ?: '';
 
-        $this->assertStringContainsString('login-page', $publicHtml);
-        $this->assertStringContainsString('login-box', $publicHtml);
-        $this->assertStringContainsString('card-outline card-primary', $publicHtml);
-        $this->assertStringContainsString('repire-public-box--md', $publicHtml);
-        $this->assertStringContainsString('Repire Demo Shop', $publicHtml);
+        $this->assertStringContainsString('login-page', $authHtml);
+        $this->assertStringContainsString('login-box', $authHtml);
+        $this->assertStringContainsString('card-outline card-primary', $authHtml);
+        $this->assertStringContainsString('repire-public-box--md', $authHtml);
+        $this->assertStringContainsString('Repire Demo Shop', $authHtml);
+        $this->assertStringContainsString('csrf-token', $authHtml);
 
         $printHtml = view('layouts/print', [
             'pageTitle'   => 'Thermal Receipt',
@@ -221,7 +236,8 @@ final class Phase0FoundationTest extends CIUnitTestCase
         $result = $this->get('/');
 
         $result->assertOK();
-        $result->assertSee('Repire Foundation Ready');
+        $result->assertSee('Run your repair business among the stars');
+        $result->assertSee('Choose the plan that fits your orbit');
     }
 }
 
