@@ -28,5 +28,20 @@ declare(strict_types=1);
             </div>
         </div>
     </div>
+
+    <div class="d-grid gap-2 d-sm-flex justify-content-sm-center mt-4">
+        <?php if (auth_user() !== null): ?>
+            <a href="<?= esc(site_url('dashboard'), 'attr') ?>" class="btn btn-primary">
+                <i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Go to Dashboard
+            </a>
+        <?php else: ?>
+            <a href="<?= esc(site_url('login'), 'attr') ?>" class="btn btn-primary">
+                <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Sign In
+            </a>
+            <a href="<?= esc(site_url('register'), 'attr') ?>" class="btn btn-outline-primary">
+                <i class="bi bi-building-add me-1" aria-hidden="true"></i>Create Organization
+            </a>
+        <?php endif; ?>
+    </div>
 </div>
 <?= $this->endSection() ?>

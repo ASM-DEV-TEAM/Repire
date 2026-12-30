@@ -22,12 +22,32 @@ class PlatformController extends BaseController
     {
         authorize('platform.tenant.update');
         $tenant = (new TenantModel())->find($id);
-        if (!$tenant) {
+        if (! is_array($tenant)) {
             return redirect()->back()->with('error', 'Tenant not found.');
         }
-        $new = ($tenant['status'] === 'active') ? 'suspended' : 'active';
+
+        $requested = trim((string) $this->request->getPost('status'));
+        $current   = (string) ($tenant['status'] ?? '');
+
+        if ($requested !== '') {
+            if (! in_array($requested, ['active', 'suspended'], true)) {
+                return redirect()->back()->with('error', 'Invalid tenant status.');
+            }
+            $new = $requested;
+        } else {
+            // Backward-compatible toggle: pending/suspended -> active, active -> suspended.
+            $new = $current === 'active' ? 'suspended' : 'active';
+        }
+
         (new TenantModel())->update($id, ['status' => $new]);
-        return redirect()->back()->with('success', "Tenant status set to {$new}.");
+
+        $message = match ($new) {
+            'active'    => $current === 'pending' ? 'Tenant registration approved.' : 'Tenant activated.',
+            'suspended' => 'Tenant suspended.',
+            default     => "Tenant status set to {$new}.",
+        };
+
+        return redirect()->back()->with('success', $message);
     }
 
     public function setPlan(int $id)

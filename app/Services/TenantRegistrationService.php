@@ -51,12 +51,16 @@ final class TenantRegistrationService
         $taxRate   = (int) ($input['tax_rate_bps'] ?? 700);
         $slugInput = trim((string) ($input['slug'] ?? ''));
 
+        if ($firstName === '') {
+            [$firstName, $lastName] = $this->defaultOwnerName($email);
+        }
+
         if (strlen($shopName) < 2 || strlen($shopName) > 150) {
             throw new DomainException('Shop name must be between 2 and 150 characters.');
         }
 
         if ($firstName === '' || strlen($firstName) > 100 || strlen($lastName) > 100) {
-            throw new DomainException('Owner first name is required (last name optional, max 100 chars each).');
+            throw new DomainException('Owner name is invalid.');
         }
 
         if (! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
@@ -86,6 +90,9 @@ final class TenantRegistrationService
 
         $slug = $this->resolveSlug($shopName, $slugInput);
 
+        $requireApproval = (bool) config('Registration')->requireTenantApproval;
+        $tenantStatus    = $requireApproval ? 'pending' : 'active';
+
         $db = $this->db ?? Database::connect();
         $db->transException(true)->transStart();
 
@@ -93,7 +100,7 @@ final class TenantRegistrationService
             $tenantId = (new TenantModel())->insert([
                 'name'            => $shopName,
                 'slug'            => $slug,
-                'status'          => 'active',
+                'status'          => $tenantStatus,
                 'currency_code'   => $currency,
                 'tax_rate_bps'    => $taxRate,
                 'enabled_modules' => ['inventory', 'accounting', 'repair', 'pos'],
@@ -199,6 +206,27 @@ final class TenantRegistrationService
             'person'   => is_array($person) ? $person : [],
             'employee' => is_array($employee) ? $employee : [],
         ];
+    }
+
+    /**
+     * @return array{0:string,1:string}
+     */
+    private function defaultOwnerName(string $email): array
+    {
+        $local = trim((string) strstr($email, '@', true));
+        if ($local === '') {
+            $local = $email;
+        }
+
+        $local = preg_replace('/[._\-]+/', ' ', $local) ?? $local;
+        $local = trim(preg_replace('/\s+/', ' ', $local) ?? $local);
+        $local = $local !== '' ? $local : 'Owner';
+
+        if (mb_strlen($local) > 100) {
+            $local = trim(mb_substr($local, 0, 100));
+        }
+
+        return [$local !== '' ? $local : 'Owner', ''];
     }
 
     /**

@@ -22,7 +22,18 @@
                         <?php foreach ($tenants as $t): ?>
                             <?php
                             $status = (string) ($t['status'] ?? '');
-                            $badgeClass = $status === 'active' ? 'text-bg-success' : 'text-bg-secondary';
+                            $badgeClass = match ($status) {
+                                'active'    => 'text-bg-success',
+                                'pending'   => 'text-bg-warning',
+                                'suspended' => 'text-bg-secondary',
+                                default     => 'text-bg-light',
+                            };
+                            $statusLabel = match ($status) {
+                                'active'    => 'Active',
+                                'pending'   => 'Pending approval',
+                                'suspended' => 'Suspended',
+                                default     => ($status !== '' ? ucfirst($status) : 'Unknown'),
+                            };
                             ?>
                             <tr>
                                 <td>
@@ -30,7 +41,7 @@
                                     <div class="small text-body-secondary"><code><?= esc((string) ($t['slug'] ?? '')) ?></code></div>
                                 </td>
                                 <td>
-                                    <span class="badge <?= esc($badgeClass, 'attr') ?>"><?= esc($status !== '' ? $status : 'unknown') ?></span>
+                                    <span class="badge <?= esc($badgeClass, 'attr') ?>"><?= esc($statusLabel) ?></span>
                                 </td>
                                 <td>
                                     <form method="post" action="<?= esc(site_url('tenants/' . $t['id'] . '/plan'), 'attr') ?>" class="row g-2 align-items-end">
@@ -57,12 +68,38 @@
                                     </form>
                                 </td>
                                 <td class="text-end">
-                                    <form method="post" action="<?= esc(site_url('tenants/' . $t['id'] . '/toggle'), 'attr') ?>" class="d-inline">
-                                        <?= csrf_field() ?>
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary">
-                                            <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Toggle
-                                        </button>
-                                    </form>
+                                    <?php if ($status === 'pending'): ?>
+                                        <form method="post" action="<?= esc(site_url('tenants/' . $t['id'] . '/toggle'), 'attr') ?>" class="d-inline">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="status" value="active">
+                                            <button type="submit" class="btn btn-sm btn-success">
+                                                <i class="bi bi-check-circle me-1" aria-hidden="true"></i>Approve
+                                            </button>
+                                        </form>
+                                        <form method="post" action="<?= esc(site_url('tenants/' . $t['id'] . '/toggle'), 'attr') ?>" class="d-inline ms-1">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="status" value="suspended">
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                                <i class="bi bi-slash-circle me-1" aria-hidden="true"></i>Suspend
+                                            </button>
+                                        </form>
+                                    <?php elseif ($status === 'active'): ?>
+                                        <form method="post" action="<?= esc(site_url('tenants/' . $t['id'] . '/toggle'), 'attr') ?>" class="d-inline">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="status" value="suspended">
+                                            <button type="submit" class="btn btn-sm btn-outline-warning">
+                                                <i class="bi bi-pause-circle me-1" aria-hidden="true"></i>Suspend
+                                            </button>
+                                        </form>
+                                    <?php else: ?>
+                                        <form method="post" action="<?= esc(site_url('tenants/' . $t['id'] . '/toggle'), 'attr') ?>" class="d-inline">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="status" value="active">
+                                            <button type="submit" class="btn btn-sm btn-outline-success">
+                                                <i class="bi bi-play-circle me-1" aria-hidden="true"></i>Activate
+                                            </button>
+                                        </form>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>

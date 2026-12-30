@@ -68,11 +68,17 @@ final class AuthService
 
         if ($user['tenant_id'] !== null && $user['tenant_id'] !== '') {
             $tenant = (new TenantModel())->find((int) $user['tenant_id']);
-            if (! is_array($tenant) || ($tenant['status'] ?? '') !== 'active') {
+            $tenantStatus = is_array($tenant) ? (string) ($tenant['status'] ?? '') : '';
+
+            if (! is_array($tenant) || $tenantStatus !== 'active') {
+                $message = $tenantStatus === 'pending'
+                    ? 'Your organization is pending admin approval. Please try again after it is approved.'
+                    : 'Your organization is currently suspended. Please contact support.';
+
                 return [
                     'success'     => false,
                     'user'        => null,
-                    'message'     => 'Your organization is currently suspended. Please contact support.',
+                    'message'     => $message,
                     'retry_after' => 0,
                 ];
             }
