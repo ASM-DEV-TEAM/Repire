@@ -24,7 +24,6 @@ final class TenantModel extends Model
         'currency_code',
         'tax_rate_bps',
         'enabled_modules',
-        'settings_json',
     ];
     protected $useTimestamps = true;
     protected $dateFormat    = 'datetime';
@@ -32,9 +31,8 @@ final class TenantModel extends Model
     protected $updatedField  = 'updated_at';
 
     protected array $casts = [
-        'id'             => 'integer',
-        'tax_rate_bps'   => 'integer',
+        'id'              => 'integer',
+        'tax_rate_bps'    => 'integer',
         'enabled_modules' => '?json-array',
-        'settings_json'  => '?json-array',
     ];
 }
