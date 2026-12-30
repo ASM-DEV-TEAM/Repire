@@ -45,6 +45,11 @@ final class SubscriptionFilter implements FilterInterface
         }
 
         if (Services::subscription()->isReadOnly($tenantId)) {
+            // Allow billing actions so expired tenants can renew/submit payment.
+            if ($path === 'subscription' || str_starts_with($path, 'subscription/')) {
+                return null;
+            }
+
             return redirect()->back()->with('error', 'Subscription expired. Read-only mode.');
         }
 

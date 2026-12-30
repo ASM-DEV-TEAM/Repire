@@ -9,6 +9,8 @@ use CodeIgniter\Router\RouteCollection;
 // Public / Guest (no auth required)
 $routes->get('/', 'Guest\Home::index');
 $routes->get('lang/(:segment)', 'Guest\LocaleController::switch/$1');
+$routes->get('pay/(:segment)', 'Guest\BillingPayController::show/$1');
+$routes->post('pay/(:segment)', 'Guest\BillingPayController::submit/$1');
 
 // Authentication & onboarding (no auth required)
 $routes->group('', ['namespace' => 'App\Controllers\Auth'], static function (RouteCollection $routes): void {
@@ -43,6 +45,9 @@ $routes->group('', ['namespace' => 'App\Controllers\Tenant'], static function (R
     $routes->post('settings', 'TenantSettingsController::update');
 
     $routes->get('subscription', 'TenantSubscriptionController::index');
+    $routes->post('subscription/checkout', 'TenantSubscriptionController::checkout');
+    $routes->get('subscription/orders/(:num)', 'TenantSubscriptionController::order/$1');
+    $routes->post('subscription/orders/(:num)/submit-payment', 'TenantSubscriptionController::submitPayment/$1');
 
     $routes->get('branches', 'BranchController::index');
     $routes->post('branches', 'BranchController::create');
@@ -74,6 +79,10 @@ $routes->group('', ['namespace' => 'App\Controllers\Platform'], static function 
     $routes->post('plans', 'PlatformPlanController::create');
     $routes->post('plans/(:num)', 'PlatformPlanController::update/$1');
     $routes->post('plans/(:num)/delete', 'PlatformPlanController::delete/$1');
+
+    $routes->get('billing', 'PlatformBillingController::index');
+    $routes->post('billing/(:num)/confirm', 'PlatformBillingController::confirm/$1');
+    $routes->post('billing/(:num)/reject', 'PlatformBillingController::reject/$1');
 });
 
 /*

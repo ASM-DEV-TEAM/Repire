@@ -41,6 +41,10 @@ class PlatformController extends BaseController
 
         (new TenantModel())->update($id, ['status' => $new]);
 
+        if ($new === 'active') {
+            Services::subscription()->startTrial($id);
+        }
+
         $message = match ($new) {
             'active'    => $current === 'pending' ? 'Tenant registration approved.' : 'Tenant activated.',
             'suspended' => 'Tenant suspended.',

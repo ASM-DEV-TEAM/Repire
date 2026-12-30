@@ -49,7 +49,7 @@ final class ControllerScopeFilterTest extends CIUnitTestCase
         // Invite controller runs (returns 404 for unknown token) instead of redirecting to login.
         $this->get('invite/non-existent-token')->assertStatus(404);
 
-        foreach (['dashboard', 'tenants', 'plans', 'settings', 'subscription', 'employee', 'branches', 'customers', 'suppliers'] as $path) {
+        foreach (['dashboard', 'tenants', 'plans', 'billing', 'settings', 'subscription', 'employee', 'branches', 'customers', 'suppliers'] as $path) {
             $this->get($path)->assertRedirectTo(site_url('login'));
         }
     }
@@ -63,6 +63,7 @@ final class ControllerScopeFilterTest extends CIUnitTestCase
         $this->withSession($session)->get('dashboard')->assertStatus(200);
         $this->withSession($session)->get('tenants')->assertStatus(200);
         $this->withSession($session)->get('plans')->assertStatus(200);
+        $this->withSession($session)->get('billing')->assertStatus(200);
 
         foreach (['settings', 'subscription', 'employee', 'branches', 'customers', 'suppliers'] as $path) {
             $this->withSession($session)->get($path)->assertStatus(403);
@@ -84,6 +85,7 @@ final class ControllerScopeFilterTest extends CIUnitTestCase
 
         $this->withSession($session)->get('tenants')->assertStatus(403);
         $this->withSession($session)->get('plans')->assertStatus(403);
+        $this->withSession($session)->get('billing')->assertStatus(403);
     }
 
     public function testModuleGateDeniesUserWithoutModulePermission(): void

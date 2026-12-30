@@ -176,6 +176,10 @@ final class TenantRegistrationService
                 throw new DomainException('Unable to create owner employee record.');
             }
 
+            if ($tenantStatus === 'active') {
+                (new \App\Services\SubscriptionService($db))->startTrial($tenantId);
+            }
+
             $db->transComplete();
         } catch (Throwable $e) {
             $db->transRollback();

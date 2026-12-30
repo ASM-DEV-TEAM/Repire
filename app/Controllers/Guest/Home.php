@@ -32,6 +32,7 @@ class Home extends BaseController implements PublicPage
         try {
             $plans = (new SubscriptionPlanModel())
                 ->where('is_active', 1)
+                ->where('code !=', 'free')
                 ->orderBy('price_cents', 'ASC')
                 ->orderBy('id', 'ASC')
                 ->findAll();

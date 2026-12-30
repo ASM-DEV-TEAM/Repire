@@ -31,6 +31,7 @@ $platformMode = $isPlatformScope ?? false;
                     <?= can_menu('platform.tenant.*', '<li class="nav-item"><a href="' . esc(site_url('dashboard'), 'attr') . '" class="nav-link ' . menu_active('dashboard') . '"><i class="nav-icon bi bi-speedometer2"></i><p>Platform Dashboard</p></a></li>') ?>
                     <?= can_menu('platform.tenant.*', '<li class="nav-item"><a href="' . esc(site_url('tenants'), 'attr') . '" class="nav-link ' . menu_active('tenants') . '"><i class="nav-icon bi bi-buildings"></i><p>Tenants</p></a></li>') ?>
                     <?= can_menu('platform.plan.*', '<li class="nav-item"><a href="' . esc(site_url('plans'), 'attr') . '" class="nav-link ' . menu_active('plans') . '"><i class="nav-icon bi bi-card-list"></i><p>Plans</p></a></li>') ?>
+                    <?= can_menu('platform.plan.*', '<li class="nav-item"><a href="' . esc(site_url('billing'), 'attr') . '" class="nav-link ' . menu_active('billing') . '"><i class="nav-icon bi bi-cash-stack"></i><p>Billing</p></a></li>') ?>
                     <?= can_menu('platform.admin.*', '<li class="nav-item"><a href="' . esc(site_url('admins'), 'attr') . '" class="nav-link ' . menu_active('admins') . '"><i class="nav-icon bi bi-person-badge"></i><p>Platform Admins</p></a></li>') ?>
                 <?php else: ?>
                     <?= can_header(null, 'OPERATIONS') ?>

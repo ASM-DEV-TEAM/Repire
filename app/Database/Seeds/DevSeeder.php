@@ -36,6 +36,17 @@ final class DevSeeder extends Seeder
         $model = new SubscriptionPlanModel();
         $plans = [
             [
+                'code' => 'free',
+                'name' => 'Free Trial',
+                'description' => 'Same as Starter for 14-day trial',
+                'branch_limit' => 1,
+                'staff_limit' => 5,
+                'enabled_modules' => ['pos', 'inventory'],
+                'price_cents' => 0,
+                'billing_period_days' => 14,
+                'is_active' => 1,
+            ],
+            [
                 'code' => 'starter',
                 'name' => 'Starter',
                 'description' => '1 branch, basic POS + Inventory',
