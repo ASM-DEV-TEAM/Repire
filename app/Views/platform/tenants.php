@@ -5,6 +5,8 @@
         <h3 class="card-title"><i class="bi bi-buildings me-2" aria-hidden="true"></i>Tenants</h3>
     </div>
     <div class="card-body p-0">
+        <?php if (session('error')): ?><div class="alert alert-danger m-3 py-2"><?= esc((string) session('error')) ?></div><?php endif; ?>
+        <?php if (session('success')): ?><div class="alert alert-success m-3 py-2"><?= esc((string) session('success')) ?></div><?php endif; ?>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0" data-repire-table="true">
                 <thead class="table-light">
@@ -48,7 +50,7 @@
                                         <?= csrf_field() ?>
                                         <div class="col-6 col-lg-2">
                                             <label class="form-label small mb-1" for="plan-code-<?= esc((string) $t['id'], 'attr') ?>">Plan</label>
-                                            <input id="plan-code-<?= esc((string) $t['id'], 'attr') ?>" name="plan_code" class="form-control form-control-sm" placeholder="basic">
+                                            <input id="plan-code-<?= esc((string) $t['id'], 'attr') ?>" name="plan_code" class="form-control form-control-sm" placeholder="starter">
                                         </div>
                                         <div class="col-6 col-lg-2">
                                             <label class="form-label small mb-1" for="plan-branches-<?= esc((string) $t['id'], 'attr') ?>">Branches</label>
@@ -64,6 +66,27 @@
                                         </div>
                                         <div class="col-6 col-lg-2">
                                             <button type="submit" class="btn btn-sm btn-primary w-100">Set plan</button>
+                                        </div>
+                                    </form>
+                                    <form method="post" action="<?= esc(site_url('tenants/' . $t['id'] . '/billing-order'), 'attr') ?>" class="row g-2 align-items-end mt-1">
+                                        <?= csrf_field() ?>
+                                        <div class="col-6 col-lg-3">
+                                            <label class="form-label small mb-1" for="order-plan-<?= esc((string) $t['id'], 'attr') ?>">Order plan</label>
+                                            <input id="order-plan-<?= esc((string) $t['id'], 'attr') ?>" name="plan_code" class="form-control form-control-sm" placeholder="starter/pro">
+                                        </div>
+                                        <div class="col-6 col-lg-3">
+                                            <label class="form-label small mb-1" for="order-intent-<?= esc((string) $t['id'], 'attr') ?>">Intent</label>
+                                            <select id="order-intent-<?= esc((string) $t['id'], 'attr') ?>" name="intent" class="form-select form-select-sm">
+                                                <option value="renew">renew</option>
+                                                <option value="upgrade">upgrade</option>
+                                                <option value="new">new</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-6 col-lg-3">
+                                            <button type="submit" class="btn btn-sm btn-outline-primary w-100">Create pay link</button>
+                                        </div>
+                                        <div class="col-12 col-lg-3">
+                                            <div class="small text-body-secondary">For customers who can't log in</div>
                                         </div>
                                     </form>
                                 </td>

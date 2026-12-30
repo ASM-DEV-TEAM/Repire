@@ -553,6 +553,37 @@ final class SubscriptionService
         $db->transComplete();
     }
 
+    /**
+     * @return array{order: array<string, mixed>, token: string}
+     */
+    public function rotatePaymentToken(int $orderId): array
+    {
+        $db = $this->connection();
+        $order = $db->table('subscription_orders')->where('id', $orderId)->get()->getRowArray();
+        if (! is_array($order)) {
+            throw new DomainException('Order not found.');
+        }
+
+        $status = (string) ($order['status'] ?? '');
+        if (! in_array($status, ['pending_payment', 'pending_review'], true)) {
+            throw new DomainException('Only pending orders can get a payment link.');
+        }
+
+        $token = bin2hex(random_bytes(32));
+        $tenantId = (int) ($order['tenant_id'] ?? 0);
+        (new SubscriptionOrderModel())->forTenant($tenantId)->update($orderId, [
+            'payment_token_hash' => hash('sha256', $token),
+            'payment_token_expires_at' => date('Y-m-d H:i:s', strtotime('+7 days')),
+        ]);
+
+        $fresh = $db->table('subscription_orders')->where('id', $orderId)->get()->getRowArray();
+
+        return [
+            'order' => is_array($fresh) ? $fresh : $order,
+            'token' => $token,
+        ];
+    }
+
     public function publicPayUrl(array $order, ?string $token = null): ?string
     {
         $token = $token ?? (is_string($order['_payment_token'] ?? null) ? $order['_payment_token'] : null);

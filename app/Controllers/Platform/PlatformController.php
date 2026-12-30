@@ -80,4 +80,27 @@ class PlatformController extends BaseController
 
         return redirect()->back()->with('success', 'Plan updated.');
     }
+
+    public function createBillingOrder(int $id)
+    {
+        authorize('platform.tenant.update');
+        $tenant = (new TenantModel())->find($id);
+        if (! is_array($tenant)) {
+            return redirect()->back()->with('error', 'Tenant not found.');
+        }
+
+        $planCode = (string) $this->request->getPost('plan_code');
+        $intent = (string) $this->request->getPost('intent');
+        $reviewerId = (int) (session('auth_user_id') ?? 0);
+
+        try {
+            $order = Services::subscription()->createCheckoutOrder($id, $planCode, $reviewerId, $intent !== '' ? $intent : 'renew');
+            $token = (string) ($order['_payment_token'] ?? '');
+            $url = $token !== '' ? Services::subscription()->publicPayUrl($order, $token) : null;
+        } catch (\App\Exceptions\DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->to(site_url('billing'))->with('success', 'Billing order created. Secure pay link: ' . ($url ?? ''));
+    }
 }

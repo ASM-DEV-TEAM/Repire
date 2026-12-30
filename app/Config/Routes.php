@@ -74,6 +74,7 @@ $routes->group('', ['namespace' => 'App\Controllers\Platform'], static function 
     $routes->get('tenants', 'PlatformController::index');
     $routes->post('tenants/(:num)/toggle', 'PlatformController::toggleStatus/$1');
     $routes->post('tenants/(:num)/plan', 'PlatformController::setPlan/$1');
+    $routes->post('tenants/(:num)/billing-order', 'PlatformController::createBillingOrder/$1');
 
     $routes->get('plans', 'PlatformPlanController::index');
     $routes->post('plans', 'PlatformPlanController::create');
@@ -83,6 +84,7 @@ $routes->group('', ['namespace' => 'App\Controllers\Platform'], static function 
     $routes->get('billing', 'PlatformBillingController::index');
     $routes->post('billing/(:num)/confirm', 'PlatformBillingController::confirm/$1');
     $routes->post('billing/(:num)/reject', 'PlatformBillingController::reject/$1');
+    $routes->post('billing/(:num)/link', 'PlatformBillingController::link/$1');
 });
 
 /*

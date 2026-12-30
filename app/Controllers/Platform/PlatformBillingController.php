@@ -48,4 +48,18 @@ class PlatformBillingController extends BaseController
 
         return redirect()->to(site_url('billing'))->with('success', 'Order rejected.');
     }
+
+    public function link(int $id)
+    {
+        authorize('platform.plan.update');
+
+        try {
+            $result = Services::subscription()->rotatePaymentToken($id);
+            $url = Services::subscription()->publicPayUrl($result['order'], $result['token']);
+        } catch (DomainException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->to(site_url('billing'))->with('success', 'Secure payment link: ' . ($url ?? ''));
+    }
 }

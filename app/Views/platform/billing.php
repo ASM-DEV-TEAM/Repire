@@ -6,7 +6,15 @@
     </div>
     <div class="card-body p-0">
         <?php if (session('error')): ?><div class="alert alert-danger m-3 py-2"><?= esc((string) session('error')) ?></div><?php endif; ?>
-        <?php if (session('success')): ?><div class="alert alert-success m-3 py-2"><?= esc((string) session('success')) ?></div><?php endif; ?>
+        <?php if (session('success')): ?>
+            <?php $successMsg = (string) session('success'); ?>
+            <div class="alert alert-success m-3 py-2">
+                <?= esc($successMsg) ?>
+                <?php if (preg_match('#https?://\S+#', $successMsg, $m)): ?>
+                    <div class="mt-2"><input type="text" class="form-control form-control-sm" readonly value="<?= esc($m[0], 'attr') ?>" onclick="this.select();"></div>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
@@ -50,7 +58,11 @@
                                 <td><?= esc((string) ($order['provider_ref'] ?? '—')) ?></td>
                                 <td class="small text-body-secondary"><?= esc((string) ($order['created_at'] ?? '')) ?></td>
                                 <td class="text-end">
-                                    <form method="post" action="<?= esc(site_url('billing/' . $order['id'] . '/confirm'), 'attr') ?>" class="d-inline">
+                                    <form method="post" action="<?= esc(site_url('billing/' . $order['id'] . '/link'), 'attr') ?>" class="d-inline">
+                                        <?= csrf_field() ?>
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary">Get pay link</button>
+                                    </form>
+                                    <form method="post" action="<?= esc(site_url('billing/' . $order['id'] . '/confirm'), 'attr') ?>" class="d-inline ms-1">
                                         <?= csrf_field() ?>
                                         <button type="submit" class="btn btn-sm btn-success">Confirm</button>
                                     </form>
