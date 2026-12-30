@@ -1,15 +1,16 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Controllers\Tenant;
 
 use App\Controllers\BaseController;
-use App\Models\CustomerModel;
+use App\Models\PartnerModel;
 use App\Models\PersonModel;
 use Config\Database;
 use Config\Services;
 
-class CustomerController extends BaseController
+final class CustomerController extends BaseController
 {
     protected ?string $permissionPrefix = 'customers';
 
@@ -17,21 +18,25 @@ class CustomerController extends BaseController
     {
         authorize('customers.view');
         $tenantId = Services::context()->requireTenantId();
-        $q = (string) $this->request->getGet('q');
+        $q        = trim((string) $this->request->getGet('q'));
 
-        $builder = Database::connect()->table('customers')
-            ->select('customers.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address, people.notes')
-            ->join('people', 'people.id = customers.person_id', 'left')
-            ->where('customers.tenant_id', $tenantId);
+        $builder = Database::connect()->table('partners')
+            ->select('partners.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address, people.notes')
+            ->join('people', 'people.id = partners.person_id', 'left')
+            ->where('partners.tenant_id', $tenantId)
+            ->groupStart()
+                ->where('partners.type', 'customer')
+                ->orWhere('partners.type', 'both')
+            ->groupEnd();
 
         if ($q !== '') {
             $builder->groupStart()
                 ->like('people.first_name', $q)
                 ->orLike('people.last_name', $q)
                 ->orLike('people.phone', $q)
-                ->orLike('people.tax_id', $q)
                 ->orLike('people.email', $q)
-                ->groupEnd();
+                ->orLike('partners.company_name', $q)
+            ->groupEnd();
         }
 
         $customers = $builder->orderBy('people.first_name', 'ASC')->orderBy('people.last_name', 'ASC')->get()->getResultArray();
@@ -40,9 +45,9 @@ class CustomerController extends BaseController
         }
 
         return view('customers/index', array_merge($this->adminContextData(), [
-            'pageTitle' => lang('Customers.title'),
+            'pageTitle' => 'Customers',
             'customers' => $customers,
-            'q' => $q,
+            'q'         => $q,
         ]));
     }
 
@@ -50,7 +55,7 @@ class CustomerController extends BaseController
     {
         authorize('customers.create');
         return view('customers/form', array_merge($this->adminContextData(), [
-            'pageTitle' => lang('Customers.create'),
+            'pageTitle' => 'New Customer',
             'customer'  => null,
         ]));
     }
@@ -59,26 +64,23 @@ class CustomerController extends BaseController
     {
         authorize('customers.create');
         $tenantId = Services::context()->requireTenantId();
-        [$firstName, $lastName] = $this->nameParts();
-        if ($firstName === '') {
-            return redirect()->back()->withInput()->with('error', 'First name is required (max 100 chars).');
+        $payload  = $this->payload();
+        if ($payload['first_name'] === '') {
+            return redirect()->back()->withInput()->with('error', 'Name is required.');
         }
 
         $db = Database::connect();
         $db->transException(true)->transStart();
         try {
-            $personId = (new PersonModel())->forTenant($tenantId)->insert($this->personPayload($firstName, $lastName));
-            if (! is_int($personId) || $personId <= 0) {
-                throw new \RuntimeException('person');
-            }
-            $customerId = (new CustomerModel())->forTenant($tenantId)->insert([
-                'person_id'  => $personId,
-                'code'       => 'C-' . uniqid(),
-                'is_walk_in' => 0,
+            $personId = $this->createPerson($tenantId, $payload);
+            (new PartnerModel())->forTenant($tenantId)->insert([
+                'person_id'    => $personId,
+                'type'         => 'customer',
+                'code'         => $payload['code'],
+                'company_name' => $payload['company_name'],
+                'is_walk_in'   => $payload['is_walk_in'],
+                'is_active'    => 1,
             ]);
-            if (! is_int($customerId) || $customerId <= 0) {
-                throw new \RuntimeException('customer');
-            }
             $db->transComplete();
         } catch (\Throwable $e) {
             $db->transRollback();
@@ -91,14 +93,13 @@ class CustomerController extends BaseController
     public function edit(int $id)
     {
         authorize('customers.update');
-        $tenantId = Services::context()->requireTenantId();
-        $customer = $this->findRow($tenantId, $id);
-        if ($customer === null) {
+        $row = $this->findRow(Services::context()->requireTenantId(), $id);
+        if ($row === null) {
             return redirect()->to(site_url('customers'))->with('error', lang('Customers.messages.not_found'));
         }
         return view('customers/form', array_merge($this->adminContextData(), [
-            'pageTitle' => lang('Customers.edit'),
-            'customer'  => $customer,
+            'pageTitle' => 'Edit Customer',
+            'customer'  => $row,
         ]));
     }
 
@@ -106,16 +107,21 @@ class CustomerController extends BaseController
     {
         authorize('customers.update');
         $tenantId = Services::context()->requireTenantId();
-        $customer = $this->findRow($tenantId, $id);
-        if ($customer === null) {
+        $row      = $this->findRow($tenantId, $id);
+        if ($row === null) {
             return redirect()->to(site_url('customers'))->with('error', lang('Customers.messages.not_found'));
         }
-        [$firstName, $lastName] = $this->nameParts();
-        if ($firstName === '') {
-            return redirect()->back()->withInput()->with('error', 'First name is required (max 100 chars).');
-        }
+        $payload = $this->payload();
+        $db      = Database::connect();
+        $db->transException(true)->transStart();
+        $this->updatePerson((int) $row['person_id'], $payload);
+        (new PartnerModel())->forTenant($tenantId)->update($id, [
+            'code'         => $payload['code'],
+            'company_name' => $payload['company_name'],
+            'is_walk_in'   => $payload['is_walk_in'],
+        ]);
+        $db->transComplete();
 
-        (new PersonModel())->forTenant($tenantId)->update((int) $customer['person_id'], $this->personPayload($firstName, $lastName));
         return redirect()->to(site_url('customers'))->with('success', lang('Customers.messages.updated'));
     }
 
@@ -123,16 +129,16 @@ class CustomerController extends BaseController
     {
         authorize('customers.delete');
         $tenantId = Services::context()->requireTenantId();
-        $customer = $this->findRow($tenantId, $id);
-        if ($customer === null) {
+        $row      = $this->findRow($tenantId, $id);
+        if ($row === null) {
             return redirect()->to(site_url('customers'))->with('error', lang('Customers.messages.not_found'));
         }
 
         $db = Database::connect();
         $db->transException(true)->transStart();
         try {
-            (new CustomerModel())->forTenant($tenantId)->delete($id);
-            (new PersonModel())->forTenant($tenantId)->delete((int) $customer['person_id']);
+            (new PartnerModel())->forTenant($tenantId)->delete($id);
+            $db->table('people')->where('tenant_id', $tenantId)->where('id', (int) $row['person_id'])->delete();
             $db->transComplete();
         } catch (\Throwable $e) {
             $db->transRollback();
@@ -142,56 +148,73 @@ class CustomerController extends BaseController
         return redirect()->to(site_url('customers'))->with('success', lang('Customers.messages.deleted'));
     }
 
-    /**
-     * @return array{0:string,1:string}
-     */
-    private function nameParts(): array
+    /** @return array<string,mixed> */
+    private function payload(): array
     {
-        $first = trim((string) $this->request->getPost('first_name'));
-        $last  = trim((string) $this->request->getPost('last_name'));
-        $full  = trim((string) $this->request->getPost('full_name'));
-        if ($first === '' && $full !== '') {
-            $parts = preg_split('/\s+/', $full, 2) ?: [];
-            $first = trim((string) ($parts[0] ?? ''));
-            $last  = trim((string) ($parts[1] ?? ''));
+        $fullName = trim((string) $this->request->getPost('full_name'));
+        $firstName = trim((string) $this->request->getPost('first_name'));
+        $lastName  = trim((string) $this->request->getPost('last_name'));
+        if ($firstName === '' && $fullName !== '') {
+            [$firstName, $lastName] = PersonModel::splitName($fullName);
         }
-        if (strlen($first) > 100 || strlen($last) > 100) {
-            return ['', ''];
-        }
-        return [$first, $last];
-    }
 
-    /**
-     * @return array<string,mixed>
-     */
-    private function personPayload(string $firstName, string $lastName): array
-    {
         return [
-            'first_name' => $firstName,
-            'last_name'  => $lastName,
-            'phone'      => trim((string) $this->request->getPost('phone')) ?: null,
-            'email'      => trim((string) $this->request->getPost('email')) ?: null,
-            'tax_id'     => trim((string) $this->request->getPost('tax_id')) ?: null,
-            'address'    => trim((string) $this->request->getPost('address')) ?: null,
-            'notes'      => trim((string) $this->request->getPost('notes')) ?: null,
+            'first_name'   => $firstName,
+            'last_name'    => $lastName,
+            'phone'        => trim((string) $this->request->getPost('phone')),
+            'email'        => trim((string) $this->request->getPost('email')),
+            'tax_id'       => trim((string) $this->request->getPost('tax_id')),
+            'address'      => trim((string) $this->request->getPost('address')),
+            'notes'        => trim((string) $this->request->getPost('notes')),
+            'code'         => trim((string) $this->request->getPost('code')) ?: null,
+            'company_name' => trim((string) $this->request->getPost('company_name')) ?: null,
+            'is_walk_in'   => $this->request->getPost('is_walk_in') === '1' ? 1 : 0,
         ];
     }
 
-    /**
-     * @return array<string,mixed>|null
-     */
+    private function createPerson(int $tenantId, array $payload): int
+    {
+        $id = (new PersonModel())->insert([
+            'tenant_id' => $tenantId,
+            'type'      => 'customer',
+            'first_name'=> $payload['first_name'],
+            'last_name' => $payload['last_name'] !== '' ? $payload['last_name'] : null,
+            'phone'     => $payload['phone'] !== '' ? $payload['phone'] : null,
+            'email'     => $payload['email'] !== '' ? $payload['email'] : null,
+            'tax_id'    => $payload['tax_id'] !== '' ? $payload['tax_id'] : null,
+            'address'   => $payload['address'] !== '' ? $payload['address'] : null,
+            'notes'     => $payload['notes'] !== '' ? $payload['notes'] : null,
+        ], true);
+
+        return (int) $id;
+    }
+
+    private function updatePerson(int $personId, array $payload): void
+    {
+        (new PersonModel())->update($personId, [
+            'first_name' => $payload['first_name'],
+            'last_name'  => $payload['last_name'] !== '' ? $payload['last_name'] : null,
+            'phone'      => $payload['phone'] !== '' ? $payload['phone'] : null,
+            'email'      => $payload['email'] !== '' ? $payload['email'] : null,
+            'tax_id'     => $payload['tax_id'] !== '' ? $payload['tax_id'] : null,
+            'address'    => $payload['address'] !== '' ? $payload['address'] : null,
+            'notes'      => $payload['notes'] !== '' ? $payload['notes'] : null,
+        ]);
+    }
+
     private function findRow(int $tenantId, int $id): ?array
     {
-        $row = Database::connect()->table('customers')
-            ->select('customers.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address, people.notes')
-            ->join('people', 'people.id = customers.person_id', 'left')
-            ->where('customers.tenant_id', $tenantId)
-            ->where('customers.id', $id)
+        $row = Database::connect()->table('partners')
+            ->select('partners.*, people.first_name, people.last_name, people.phone, people.email, people.tax_id, people.address, people.notes')
+            ->join('people', 'people.id = partners.person_id', 'left')
+            ->where('partners.tenant_id', $tenantId)
+            ->where('partners.id', $id)
+            ->groupStart()
+                ->where('partners.type', 'customer')
+                ->orWhere('partners.type', 'both')
+            ->groupEnd()
             ->get()->getRowArray();
-        if (! is_array($row)) {
-            return null;
-        }
-        $row['full_name'] = PersonModel::displayName($row);
-        return $row;
+
+        return is_array($row) ? $row : null;
     }
 }

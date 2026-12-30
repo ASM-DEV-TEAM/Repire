@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Exceptions\TenantContextException;
 use App\Models\BranchModel;
-use App\Models\CustomerModel;
+use App\Models\PartnerModel;
 use App\Models\TenantModel;
 use App\Models\EmployeeBranchModel;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -42,23 +42,26 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
 
         Services::context()->setContext(null, $tenantA, $branchA);
 
-        $personA = $this->createPerson($tenantA, 'Alice', 'Alpha');
-        $customers = new CustomerModel();
-        $idA       = $customers->insert([
+        $personA  = $this->createPerson($tenantA, 'Alice', 'Alpha');
+        $partners = new PartnerModel();
+        $idA      = $partners->insert([
             'person_id' => $personA,
+            'type'      => 'customer',
             'code'      => 'C-A1',
         ]);
 
         $this->assertIsInt($idA);
-        $rowA = $customers->find($idA);
+        $rowA = $partners->find($idA);
         $this->assertSame($tenantA, $rowA['tenant_id']);
         $this->assertSame($personA, (int) $rowA['person_id']);
+        $this->assertSame('customer', $rowA['type']);
 
         try {
             $personBForeign = $this->createPerson($tenantB, 'Injected', 'B');
-            $customers->insert([
+            $partners->insert([
                 'tenant_id' => $tenantB,
                 'person_id' => $personBForeign,
+                'type'      => 'customer',
             ]);
             $this->fail('Expected tenant mismatch exception.');
         } catch (TenantContextException $e) {
@@ -67,28 +70,29 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
 
         Services::context()->setContext(null, $tenantB, $branchB);
         $personB = $this->createPerson($tenantB, 'Bob', 'Beta');
-        $idB = (new CustomerModel())->insert([
+        $idB = (new PartnerModel())->insert([
             'person_id' => $personB,
+            'type'      => 'customer',
             'code'      => 'C-B1',
         ]);
 
         Services::context()->setContext(null, $tenantA, $branchA);
-        $visible = (new CustomerModel())->findAll();
+        $visible = (new PartnerModel())->findAll();
         $this->assertCount(1, $visible);
         $this->assertSame($personA, (int) $visible[0]['person_id']);
 
-        $model = new CustomerModel();
+        $model = new PartnerModel();
         $model->update($idB, ['code' => 'HACK']);
         $model->delete($idB);
 
-        $rawB = $this->db->table('customers')->where('id', $idB)->get()->getRowArray();
+        $rawB = $this->db->table('partners')->where('id', $idB)->get()->getRowArray();
         $this->assertSame('C-B1', $rawB['code']);
         $this->assertSame($tenantB, (int) $rawB['tenant_id']);
 
-        $this->assertSame('C-B1', (new CustomerModel())->forTenant($tenantB)->find($idB)['code']);
+        $this->assertSame('C-B1', (new PartnerModel())->forTenant($tenantB)->find($idB)['code']);
 
         $model->update($idA, ['code' => 'C-A1X', 'tenant_id' => $tenantB]);
-        $rawA = $this->db->table('customers')->where('id', $idA)->get()->getRowArray();
+        $rawA = $this->db->table('partners')->where('id', $idA)->get()->getRowArray();
         $this->assertSame('C-A1X', $rawA['code']);
         $this->assertSame($tenantA, (int) $rawA['tenant_id']);
     }
@@ -96,20 +100,21 @@ final class Phase1TenantIsolationTest extends CIUnitTestCase
     public function testTenantModelThrowsWhenContextIsMissing(): void
     {
         $this->expectException(TenantContextException::class);
-        (new CustomerModel())->findAll();
+        (new PartnerModel())->findAll();
     }
 
     public function testTenantModelInsertThrowsWhenTenantMismatch(): void
     {
         [$tenantA, $branchA] = $this->seedTenant('alpha', 'ALPHA');
-        [$tenantB]            = $this->seedTenant('beta', 'BETA');
+        [$tenantB]           = $this->seedTenant('beta', 'BETA');
         Services::context()->setContext(null, $tenantA, $branchA);
 
         $personB = $this->createPerson($tenantB, 'Wrong', 'Tenant');
         $this->expectException(TenantContextException::class);
-        (new CustomerModel())->insert([
+        (new PartnerModel())->insert([
             'tenant_id' => $tenantB,
             'person_id' => $personB,
+            'type'      => 'customer',
         ]);
     }
 

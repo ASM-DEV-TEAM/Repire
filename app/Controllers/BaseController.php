@@ -22,7 +22,7 @@ abstract class BaseController extends Controller
      *
      * @var list<string>
      */
-    protected $helpers = ['url', 'form', 'money', 'auth', 'tenant_settings'];
+    protected $helpers = ['url', 'form', 'money', 'auth', 'tenant_settings', 'partner'];
 
     /**
      * Permission prefix for this controller (e.g. "employee").
