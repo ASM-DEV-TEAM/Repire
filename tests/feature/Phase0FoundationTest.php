@@ -85,14 +85,14 @@ final class Phase0FoundationTest extends CIUnitTestCase
         $moduleRouteFiles = glob(APPPATH . 'Modules/*/Config/Routes.php') ?: [];
         sort($moduleRouteFiles, SORT_STRING);
 
-        $this->assertCount(3, $moduleRouteFiles);
+        $this->assertCount(4, $moduleRouteFiles);
 
         $modules = array_map(
             static fn (string $path): string => basename(dirname($path, 2)),
             $moduleRouteFiles
         );
 
-        $this->assertSame(['Inventory', 'POS', 'Repair'], $modules);
+        $this->assertSame(['Accounting', 'Inventory', 'POS', 'Repair'], $modules);
 
         $moduleEventFiles = glob(APPPATH . 'Modules/*/Config/Events.php') ?: [];
         $this->assertCount(3, $moduleEventFiles);

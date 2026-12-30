@@ -27,15 +27,18 @@ final class PermissionCatalogTest extends CIUnitTestCase
 
         $corePermissions = require $coreFile;
         $this->assertIsArray($corePermissions);
-        $this->assertContains('accounting.ledger.view', $corePermissions);
+        $this->assertContains('settings.view', $corePermissions);
         $this->assertNotContains('inventory.item.view', $corePermissions);
+        $this->assertNotContains('accounting.ledger.view', $corePermissions);
 
         $files = glob(APPPATH . 'Modules/*/Config/Permissions.php') ?: [];
         $this->assertNotEmpty($files);
 
+        $moduleSlugs = [];
         foreach ($files as $file) {
             $moduleSlug  = strtolower(basename(dirname($file, 2)));
             $permissions = require $file;
+            $moduleSlugs[] = $moduleSlug;
 
             $this->assertIsArray($permissions, $file);
             foreach ($permissions as $permission) {
@@ -43,6 +46,8 @@ final class PermissionCatalogTest extends CIUnitTestCase
                 $this->assertStringStartsWith($moduleSlug . '.', $permission, $file);
             }
         }
+
+        $this->assertContains('accounting', $moduleSlugs);
     }
 
     public function testCatalogHasNoDuplicatesAndIsNormalized(): void
